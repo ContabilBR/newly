@@ -11,9 +11,9 @@ A modern, cross-platform teleprompter app for content creators, presenters, and 
 - **Voice sync** — Microphone listens and the scroll follows the user's speech pace. Toggleable from teleprompter screen.
 - **Multilingual UI** — App language selectable: Portuguese, English, Spanish.
 - **Light/dark mode** — Follows system. Screen stays awake during teleprompter mode.
+- **Cloud backup** — Export individual scripts as `.txt` or `.promptflow` (from library context menu and editor header). Import `.txt` or `.promptflow` bundles via the library Import button. Backup all scripts as a dated `.promptflow` bundle from Settings → Backup. Last backup timestamp shown in Settings.
 
 ## Phase 2
 - Bluetooth remote control (play/pause/next/prev) and keyboard shortcuts
 - Real-time multi-device sync (one phone controls another tablet's teleprompter)
-- External cloud backup (Google Drive, iCloud)
 - Advanced VoiceOver/TalkBack accessibility polish

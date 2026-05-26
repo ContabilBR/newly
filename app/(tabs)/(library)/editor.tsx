@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   useColorScheme,
   Modal,
+  Alert,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,12 +23,12 @@ import {
   Bold,
   Play,
   Check,
-  Loader,
   Globe,
+  Share2,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as ClipboardLib from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -35,6 +36,7 @@ import { useToast } from '@/components/Toast';
 import { apiGet, apiPost, apiPatch } from '@/utils/api';
 import { Script, TeleprompterSettings } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
+import { exportScriptAsTxt, exportScriptAsPromptflow } from '@/utils/backup';
 
 const LANGUAGE_OPTIONS = [
   { code: 'en', label: 'English', flag: '🇺🇸' },
@@ -230,6 +232,64 @@ export default function EditorScreen() {
     }
   };
 
+  const handleExport = async () => {
+    console.log('[Editor] Export button pressed, title:', title);
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // Save first so exported content matches what's stored
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    await saveScript();
+
+    const exportTitle = latestTitle.current || t('untitledScript');
+    const exportContent = latestContent.current;
+    const exportLanguage = latestLanguage.current;
+
+    Alert.alert(
+      t('backup.exportTitle'),
+      undefined,
+      [
+        {
+          text: t('backup.exportAsTxt'),
+          onPress: async () => {
+            console.log('[Editor] Export as TXT selected');
+            try {
+              await exportScriptAsTxt({ title: exportTitle, content: exportContent });
+              showToast(t('backup.exportSuccess'), 'success');
+            } catch (err: any) {
+              console.error('[Editor] Export TXT failed:', err);
+              if (err?.message?.includes('Sharing unavailable')) {
+                showToast(t('backup.errorShareUnavailable'), 'error');
+              } else {
+                showToast(t('backup.errorInvalid'), 'error');
+              }
+            }
+          },
+        },
+        {
+          text: t('backup.exportAsPromptflow'),
+          onPress: async () => {
+            console.log('[Editor] Export as .promptflow selected');
+            try {
+              await exportScriptAsPromptflow({
+                title: exportTitle,
+                content: exportContent,
+                language: exportLanguage,
+              });
+              showToast(t('backup.exportSuccess'), 'success');
+            } catch (err: any) {
+              console.error('[Editor] Export .promptflow failed:', err);
+              if (err?.message?.includes('Sharing unavailable')) {
+                showToast(t('backup.errorShareUnavailable'), 'error');
+              } else {
+                showToast(t('backup.errorInvalid'), 'error');
+              }
+            }
+          },
+        },
+        { text: t('cancel'), style: 'cancel' },
+      ]
+    );
+  };
+
   const selectedLang = LANGUAGE_OPTIONS.find((l) => l.code === language);
 
   const SaveIndicator = () => {
@@ -271,7 +331,7 @@ export default function EditorScreen() {
           paddingHorizontal: 16,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: 8,
         }}
       >
         <AnimatedPressable onPress={() => {
@@ -310,6 +370,20 @@ export default function EditorScreen() {
         </View>
 
         <SaveIndicator />
+
+        {/* Export button */}
+        <AnimatedPressable onPress={handleExport}>
+          <View style={{
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            backgroundColor: 'rgba(255,255,255,0.15)',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}>
+            <Share2 size={16} color="rgba(255,255,255,0.9)" />
+          </View>
+        </AnimatedPressable>
 
         <AnimatedPressable onPress={() => {
           console.log('[Editor] Language picker opened');

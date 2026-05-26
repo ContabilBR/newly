@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,9 +7,11 @@ import {
   TouchableOpacity,
   Platform,
   useColorScheme,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/Toast';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -22,17 +24,38 @@ import {
   Info,
   ChevronRight,
   Check,
+  CloudUpload,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
+import { apiGet } from '@/utils/api';
+import { Script } from '@/types/script';
+import { exportBundle, getLastBackupAt } from '@/utils/backup';
 
 const LANGUAGES = [
   { code: 'en', label: 'English', flag: '🇺🇸' },
   { code: 'pt', label: 'Português', flag: '🇧🇷' },
   { code: 'es', label: 'Español', flag: '🇪🇸' },
 ];
+
+function formatRelativeBackup(isoString: string | null, t: (key: string, opts?: any) => string): string {
+  if (!isoString) return t('backup.never');
+  const date = new Date(isoString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 1) return t('backup.justNow');
+  if (diffMins < 60) return t('backup.minutesAgo', { count: diffMins });
+  if (diffHours < 24) return t('backup.hoursAgo', { count: diffHours });
+  if (diffDays === 1) return t('backup.yesterday');
+  if (diffDays < 7) return t('backup.daysAgo', { count: diffDays });
+  return date.toLocaleDateString();
+}
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -45,6 +68,17 @@ export default function SettingsScreen() {
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentLang, setCurrentLang] = useState(i18n.language);
+  const [backingUp, setBackingUp] = useState(false);
+  const [lastBackupAt, setLastBackupAtState] = useState<string | null>(null);
+
+  // Re-read lastBackupAt every time the screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      getLastBackupAt().then((val) => {
+        setLastBackupAtState(val);
+      });
+    }, [])
+  );
 
   const handleSignOut = async () => {
     console.log('[Settings] Sign out confirmed');
@@ -68,8 +102,43 @@ export default function SettingsScreen() {
     if (Platform.OS === 'ios') Haptics.selectionAsync();
   };
 
+  const handleBackupAll = async () => {
+    console.log('[Settings] Backup all scripts button pressed');
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setBackingUp(true);
+    try {
+      console.log('[Settings] Fetching all scripts for backup via GET /api/scripts');
+      const data = await apiGet<{ scripts: Script[] }>('/api/scripts');
+      const scripts = data.scripts || [];
+      console.log('[Settings] Scripts fetched for backup:', scripts.length);
+
+      if (scripts.length === 0) {
+        showToast(t('backup.importEmpty'), 'info');
+        return;
+      }
+
+      await exportBundle(scripts);
+      console.log('[Settings] Bundle export complete');
+      showToast(t('backup.bundleSuccess'), 'success');
+      // Refresh lastBackupAt
+      const updated = await getLastBackupAt();
+      setLastBackupAtState(updated);
+    } catch (err: any) {
+      console.error('[Settings] Backup all failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.errorCorrupted'), 'error');
+      }
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
   const selectedLang = LANGUAGES.find((l) => l.code === currentLang);
   const version = Constants.expoConfig?.version || '1.0.0';
+  const lastBackupLabel = formatRelativeBackup(lastBackupAt, t);
+  const lastBackupText = t('backup.lastBackup', { when: lastBackupLabel });
 
   const SectionHeader = ({ title }: { title: string }) => (
     <Text style={{
@@ -193,6 +262,52 @@ export default function SettingsScreen() {
             }}
             danger
           />
+        </View>
+
+        {/* Backup */}
+        <SectionHeader title={t('backup.section')} />
+        <View style={{ borderTopWidth: 1, borderTopColor: C.border }}>
+          {/* Backup all button */}
+          <View style={{
+            backgroundColor: C.surface,
+            paddingHorizontal: 20,
+            paddingVertical: 16,
+            borderBottomWidth: 1,
+            borderBottomColor: C.divider,
+          }}>
+            <AnimatedPressable onPress={handleBackupAll} disabled={backingUp}>
+              <LinearGradient
+                colors={['#d946ef', '#ec4899']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={{
+                  height: 50,
+                  borderRadius: 14,
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: 10,
+                  opacity: backingUp ? 0.7 : 1,
+                }}
+              >
+                {backingUp
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <CloudUpload size={18} color="#fff" />
+                }
+                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>
+                  {t('backup.backupAll')}
+                </Text>
+              </LinearGradient>
+            </AnimatedPressable>
+            <Text style={{
+              fontSize: 12,
+              color: C.textTertiary,
+              textAlign: 'center',
+              marginTop: 10,
+            }}>
+              {lastBackupText}
+            </Text>
+          </View>
         </View>
 
         {/* Language */}

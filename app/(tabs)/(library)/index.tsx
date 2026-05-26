@@ -12,6 +12,7 @@ import {
   LayoutAnimation,
   Platform,
   useColorScheme,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,14 +26,22 @@ import {
   Trash2,
   BookOpen,
   FileText,
+  Download,
+  Share2,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import * as DocumentPicker from 'expo-document-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/utils/api';
 import { Script } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
+import {
+  parseImportFile,
+  exportScriptAsTxt,
+  exportScriptAsPromptflow,
+} from '@/utils/backup';
 
 const LANGUAGE_FLAGS: Record<string, string> = {
   en: '🇺🇸',
@@ -123,6 +132,7 @@ export default function LibraryScreen() {
   const [showDelete, setShowDelete] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const filteredScripts = search.trim()
     ? scripts.filter((s) => s.title.toLowerCase().includes(search.toLowerCase()))
@@ -243,6 +253,116 @@ export default function LibraryScreen() {
     }
   };
 
+  const handleImport = async () => {
+    console.log('[Library] Import button pressed');
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/plain', 'application/json', '*/*'],
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled) {
+        console.log('[Library] Import cancelled by user');
+        return;
+      }
+
+      const file = result.assets[0];
+      console.log('[Library] Import file selected:', file.name, file.mimeType);
+      setImporting(true);
+
+      const parsed = await parseImportFile(file.uri);
+      console.log('[Library] Parsed import file, scripts:', parsed.scripts.length);
+
+      const created: Script[] = [];
+      for (const s of parsed.scripts) {
+        console.log('[Library] Creating imported script via POST /api/scripts:', s.title);
+        const data = await apiPost<{ script: Script }>('/api/scripts', {
+          title: s.title,
+          content: s.content,
+          language: s.language,
+        });
+        created.push(data.script);
+      }
+
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setScripts((prev) => [...created, ...prev]);
+      const successMsg = t('backup.importSuccess', { count: created.length });
+      showToast(successMsg, 'success');
+      console.log('[Library] Import complete, created', created.length, 'scripts');
+    } catch (err: any) {
+      console.error('[Library] Import failed:', err);
+      if (err && typeof err === 'object' && 'code' in err) {
+        const code = err.code as string;
+        if (code === 'EMPTY') {
+          showToast(t('backup.errorEmpty'), 'error');
+        } else if (code === 'CORRUPTED') {
+          showToast(t('backup.errorCorrupted'), 'error');
+        } else {
+          showToast(t('backup.errorInvalid'), 'error');
+        }
+      } else if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.errorInvalid'), 'error');
+      }
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleExportScript = (script: Script) => {
+    console.log('[Library] Export script pressed:', script.id, script.title);
+    setShowMenu(false);
+    setTimeout(() => {
+      Alert.alert(
+        t('backup.exportTitle'),
+        undefined,
+        [
+          {
+            text: t('backup.exportAsTxt'),
+            onPress: async () => {
+              console.log('[Library] Export as TXT selected for:', script.id);
+              try {
+                await exportScriptAsTxt({ title: script.title, content: script.content });
+                showToast(t('backup.exportSuccess'), 'success');
+              } catch (err: any) {
+                console.error('[Library] Export TXT failed:', err);
+                if (err?.message?.includes('Sharing unavailable')) {
+                  showToast(t('backup.errorShareUnavailable'), 'error');
+                } else {
+                  showToast(t('backup.errorInvalid'), 'error');
+                }
+              }
+            },
+          },
+          {
+            text: t('backup.exportAsPromptflow'),
+            onPress: async () => {
+              console.log('[Library] Export as .promptflow selected for:', script.id);
+              try {
+                await exportScriptAsPromptflow({
+                  title: script.title,
+                  content: script.content,
+                  language: script.language,
+                });
+                showToast(t('backup.exportSuccess'), 'success');
+              } catch (err: any) {
+                console.error('[Library] Export .promptflow failed:', err);
+                if (err?.message?.includes('Sharing unavailable')) {
+                  showToast(t('backup.errorShareUnavailable'), 'error');
+                } else {
+                  showToast(t('backup.errorInvalid'), 'error');
+                }
+              }
+            },
+          },
+          { text: t('cancel'), style: 'cancel' },
+        ]
+      );
+    }, 200);
+  };
+
   const renderScript = ({ item, index }: { item: Script; index: number }) => {
     const flag = item.language ? LANGUAGE_FLAGS[item.language] : null;
     const relDate = formatRelativeDate(item.updated_at);
@@ -349,9 +469,28 @@ export default function LibraryScreen() {
           paddingHorizontal: 20,
         }}
       >
-        <Text style={{ fontSize: 26, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginBottom: 14 }}>
-          {t('myScripts')}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
+          <Text style={{ fontSize: 26, fontWeight: '800', color: '#fff', letterSpacing: -0.5, flex: 1 }}>
+            {t('myScripts')}
+          </Text>
+          {/* Import button */}
+          <AnimatedPressable
+            onPress={handleImport}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              backgroundColor: 'rgba(255,255,255,0.15)',
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+          >
+            {importing
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <Download size={20} color="#fff" />
+            }
+          </AnimatedPressable>
+        </View>
         {/* Search */}
         <View style={{
           flexDirection: 'row',
@@ -462,6 +601,13 @@ export default function LibraryScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.divider }}>
                 <Copy size={20} color={C.primary} />
                 <Text style={{ fontSize: 16, color: C.text, fontWeight: '500' }}>{t('duplicate')}</Text>
+              </View>
+            </AnimatedPressable>
+
+            <AnimatedPressable onPress={() => menuScript && handleExportScript(menuScript)}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.divider }}>
+                <Share2 size={20} color={C.primary} />
+                <Text style={{ fontSize: 16, color: C.text, fontWeight: '500' }}>{t('backup.export')}</Text>
               </View>
             </AnimatedPressable>
 
