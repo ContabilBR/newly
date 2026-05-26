@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "PromptFlow",
+    "slug": "promptflow",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/app-icon-mbu.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/app-icon-mbu.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a0f30"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.placeholder.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "PromptFlow uses the camera to record video while you read your script.",
+        "NSMicrophoneUsageDescription": "PromptFlow uses the microphone for voice-controlled scrolling and video recording.",
+        "NSPhotoLibraryAddUsageDescription": "PromptFlow saves your recorded videos to your photo library.",
+        "NSSpeechRecognitionUsageDescription": "PromptFlow uses speech recognition to follow your voice while you read."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/app-icon-mbu.png",
+        "backgroundColor": "#1a0f30"
+      },
+      "package": "com.placeholder.app",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/images/final_quest_240x240.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-router",
+      "expo-web-browser",
+      "expo-secure-store",
+      "expo-camera",
+      "expo-media-library",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "DEFAULT"
+        }
+      ]
+    ],
+    "scheme": "promptflow",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "backendUrl": "https://4pns8csnjvgznkqy9d9wnmscrtw98vfu.app.specular.dev"
+    }
+  }
+}
