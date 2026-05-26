@@ -89,19 +89,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Synchronously captures the JWT from the `set-auth-jwt` response header
+  // before the auth call resolves, eliminating the race condition where
+  // /api/scripts fires before the token lands in storage.
+  const captureJwt = async (ctx: { response: Response }) => {
+    const jwt = ctx.response.headers.get("set-auth-jwt");
+    if (jwt) {
+      console.log("[Auth] Captured JWT from response header (synchronous)");
+      await setBearerToken(jwt);
+    }
+  };
+
   const fetchUser = async () => {
     try {
       setLoading(true);
-      // The bearer token (a JWT) is captured automatically by the
-      // `onSuccess` hook on authClient (in lib/auth.ts) — it reads the
-      // `set-auth-jwt` response header that the auth-service emits on
-      // every session-returning endpoint, including this getSession call.
-      // Do NOT pull a token off session.data.session.token: that field is
-      // the opaque session ID, and the api-service's JWKS verifier rejects it.
-      const session = await authClient.getSession();
+      console.log("[Auth] fetchUser: calling getSession");
+      // Pass onResponse so the JWT is stored BEFORE this promise resolves,
+      // preventing the race condition with subsequent /api/* calls.
+      const session = await authClient.getSession({
+        fetchOptions: { onResponse: captureJwt },
+      });
       if (session?.data?.user) {
+        console.log("[Auth] fetchUser: session found for", session.data.user.email);
         setUser(session.data.user as User);
       } else {
+        console.log("[Auth] fetchUser: no session, clearing tokens");
         setUser(null);
         await clearAuthTokens();
       }
@@ -115,7 +127,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithEmail = async (email: string, password: string) => {
     try {
-      await authClient.signIn.email({ email, password });
+      console.log("[Auth] signInWithEmail: attempting sign in for", email);
+      await authClient.signIn.email(
+        { email, password },
+        { onResponse: captureJwt }
+      );
+      console.log("[Auth] signInWithEmail: sign in succeeded, fetching user");
       await fetchUser();
     } catch (error) {
       console.error("Email sign in failed:", error);
@@ -125,7 +142,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUpWithEmail = async (email: string, password: string, name?: string) => {
     try {
-      await authClient.signUp.email({ email, password, name: name ?? '' });
+      console.log("[Auth] signUpWithEmail: attempting sign up for", email);
+      await authClient.signUp.email(
+        { email, password, name: name ?? '' },
+        { onResponse: captureJwt }
+      );
+      console.log("[Auth] signUpWithEmail: sign up succeeded, fetching user");
       await fetchUser();
     } catch (error) {
       console.error("Email sign up failed:", error);
