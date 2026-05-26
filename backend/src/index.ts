@@ -1,4 +1,5 @@
 import { createApplication } from "@specific-dev/framework";
+import { jwt } from "better-auth/plugins";
 import * as appSchema from './db/schema/schema.js';
 import * as authSchema from './db/schema/auth-schema.js';
 import { registerScriptRoutes } from './routes/scripts.js';
@@ -11,8 +12,12 @@ export const app = await createApplication(schema);
 // Export App type for use in route files
 export type App = typeof app;
 
-// Enable authentication with email/password only
-app.withAuth();
+// Enable authentication with email/password and JWT plugin
+app.withAuth({
+  plugins: [
+    jwt(),
+  ],
+});
 
 // Seed demo data idempotently
 await seedDemoData();
