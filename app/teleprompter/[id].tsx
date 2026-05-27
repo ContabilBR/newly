@@ -157,12 +157,16 @@ export default function TeleprompterScreen() {
     } else {
       setLoading(false);
     }
-    KeepAwake.activateKeepAwakeAsync();
-    ScreenOrientation.unlockAsync();
+    if (Platform.OS !== 'web') {
+      KeepAwake.activateKeepAwakeAsync().catch((e) => console.warn('[Teleprompter] KeepAwake failed:', e));
+      ScreenOrientation.unlockAsync().catch((e) => console.warn('[Teleprompter] ScreenOrientation unlock failed:', e));
+    }
 
     return () => {
-      KeepAwake.deactivateKeepAwake();
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+      if (Platform.OS !== 'web') {
+        KeepAwake.deactivateKeepAwake();
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      }
       stopScrolling();
       if (timerInterval.current) clearInterval(timerInterval.current);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
