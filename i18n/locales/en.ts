@@ -102,6 +102,12 @@ export default {
   micPermission: 'Microphone permission required',
   speechPermission: 'Speech recognition permission required',
   galleryPermission: 'Gallery permission required',
+  micPermissionDenied: 'Microphone permission is required for video recording',
+  recordingTooShort: 'Hold for at least 2 seconds before stopping',
+  recordingFailedNoData: 'Recording failed — no video was captured. Try again.',
+  cameraUnavailable: 'Camera is unavailable. Close other apps and try again.',
+  recordingFailedGeneric: 'Recording failed. Please try again.',
+  recordingStarted: 'Recording started',
 
   // Settings
   account: 'Account',

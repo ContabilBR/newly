@@ -102,6 +102,12 @@ export default {
   micPermission: 'Se requiere permiso de micrófono',
   speechPermission: 'Se requiere permiso de reconocimiento de voz',
   galleryPermission: 'Se requiere permiso de galería',
+  micPermissionDenied: 'Se requiere permiso de micrófono para grabar video',
+  recordingTooShort: 'Espere al menos 2 segundos antes de detener',
+  recordingFailedNoData: 'La grabación falló — no se capturó video. Inténtalo de nuevo.',
+  cameraUnavailable: 'La cámara no está disponible. Cierra otras aplicaciones e inténtalo de nuevo.',
+  recordingFailedGeneric: 'Falló la grabación. Inténtalo de nuevo.',
+  recordingStarted: 'Grabación iniciada',
 
   // Settings
   account: 'Cuenta',

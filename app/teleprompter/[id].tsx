@@ -141,6 +141,7 @@ export default function TeleprompterScreen() {
   const currentScrollY = useRef(0);
   const speedRef = useRef(settings.scrollSpeed || 50);
   const webRecordWarningShownRef = useRef(false);
+  const recordingStartedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     speedRef.current = settings.scrollSpeed || 50;
@@ -188,6 +189,7 @@ export default function TeleprompterScreen() {
       stopScrolling();
       if (timerInterval.current) clearInterval(timerInterval.current);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
+      recordingStartedAtRef.current = null;
       if (cameraRef.current) {
         cameraRef.current.stopRecording?.();
       }
@@ -305,7 +307,12 @@ export default function TeleprompterScreen() {
     }
     if (!micPermission?.granted) {
       console.log('[Teleprompter] Requesting mic permission for auto-record');
-      await requestMicPermission();
+      const micRes = await requestMicPermission();
+      if (!micRes.granted) {
+        console.warn('[Teleprompter] Mic permission denied — recording without audio may fail');
+        showToast(t('micPermissionDenied'), 'error');
+        return false;
+      }
     }
     if (!cameraRef.current) {
       console.log('[Teleprompter] Camera ref not ready — skipping auto-record');
@@ -318,8 +325,9 @@ export default function TeleprompterScreen() {
       }
       console.log('[Teleprompter] startRecording: starting recording now');
       setIsRecording(true);
+      recordingStartedAtRef.current = Date.now();
       setRecordingSeconds(0);
-      showToast('Recording started', 'success');
+      showToast(t('recordingStarted'), 'success');
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       recordingInterval.current = setInterval(() => {
         setRecordingSeconds((prev) => prev + 1);
@@ -344,23 +352,39 @@ export default function TeleprompterScreen() {
           showToast(t('videoSaveFailed'), 'error');
         }
       }
-    } catch (e) {
-      console.warn('[Teleprompter] auto-record failed:', e);
+    } catch (e: any) {
+      console.warn('[Teleprompter] recordAsync rejected:', e);
       setIsRecording(false);
       if (recordingInterval.current) {
         clearInterval(recordingInterval.current);
         recordingInterval.current = null;
       }
-      showToast('Falha ao iniciar gravação', 'error');
+      recordingStartedAtRef.current = null;
+
+      const code = e?.code || e?.message || '';
+      if (typeof code === 'string' && code.includes('ERR_VIDEO_RECORDING_FAILED')) {
+        showToast(t('recordingFailedNoData'), 'error');
+      } else if (typeof code === 'string' && code.includes('CAMERA_UNAVAILABLE')) {
+        showToast(t('cameraUnavailable'), 'error');
+      } else {
+        showToast(t('recordingFailedGeneric'), 'error');
+      }
     }
     return true;
-  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission]);
+  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission, t]);
 
   const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     if (isRecording) {
+      // Block stops within first 1.5s — Android encoder may not have produced a frame yet
+      const elapsed = recordingStartedAtRef.current ? Date.now() - recordingStartedAtRef.current : 9999;
+      if (elapsed < 1500) {
+        console.log('[Teleprompter] Stop blocked — recording too short:', elapsed, 'ms');
+        showToast(t('recordingTooShort'), 'info');
+        return;
+      }
       try {
         await cameraRef.current?.stopRecording();
       } catch (e) {
