@@ -130,7 +130,9 @@ export default function TeleprompterScreen() {
 
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
-  const [mediaLibraryPermission, requestMediaLibraryPermission] = MediaLibrary.usePermissions();
+  const [mediaLibraryPermission, requestMediaLibraryPermission] = MediaLibrary.usePermissions({
+    granularPermissions: ['photo', 'video'],
+  });
   const [cameraReady, setCameraReady] = useState(false);
   const cameraRef = useRef<CameraView | null>(null);
 
@@ -162,8 +164,16 @@ export default function TeleprompterScreen() {
       }
       if (!mediaLibraryPermission?.granted) {
         console.log('[Teleprompter] Requesting media library permission');
-        const result = await requestMediaLibraryPermission();
-        console.log('[Teleprompter] Media library permission status:', result?.status);
+        try {
+          const result = await requestMediaLibraryPermission();
+          console.log('[Teleprompter] Media library permission status:', result?.status);
+          if (result?.status !== 'granted') {
+            showToast(t('galleryPermissionDenied'), 'error');
+          }
+        } catch (err) {
+          console.warn('[Teleprompter] Media library permission request threw:', err);
+          // Don't block the user — they can still record, just can't save to gallery
+        }
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
