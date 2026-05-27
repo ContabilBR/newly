@@ -101,19 +101,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const fetchTokenFallback = async () => {
-    // Fallback: explicitly fetch JWT from Better Auth's /token endpoint.
-    // This works on web even when CORS doesn't expose the set-auth-jwt header.
     try {
-      const res = await fetch(`${API_URL}/api/auth/token`, { credentials: "include" });
-      if (res.ok) {
-        const tokenData = await res.json();
-        if (tokenData?.token) {
-          console.log("[Auth] Captured JWT from /token endpoint");
-          await setBearerToken(tokenData.token);
-        }
+      // Use authClient.$fetch so the request goes through Better Auth's
+      // authenticated fetcher — on native it attaches the session token from
+      // expoClient storage; on web it sends credentials so cookies flow.
+      const res: any = await authClient.$fetch('/token', { method: 'GET' });
+      const token = res?.data?.token ?? res?.token;
+      if (token) {
+        console.log('[Auth] Captured JWT from /token endpoint');
+        await setBearerToken(token);
+      } else {
+        console.warn('[Auth] /token endpoint returned no token, payload:', res);
       }
     } catch (e) {
-      console.warn("[Auth] /token fallback failed", e);
+      console.warn('[Auth] /token fallback failed', e);
     }
   };
 

@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { BEARER_TOKEN_KEY } from "@/lib/auth";
+import { BEARER_TOKEN_KEY, authClient, setBearerToken } from "@/lib/auth";
 
 export const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || "";
 
@@ -24,7 +24,8 @@ export const getBearerToken = async (): Promise<string | null> => {
 
 export const apiCall = async <T = any>(
   endpoint: string,
-  options?: RequestInit
+  options?: RequestInit,
+  _retried: boolean = false,
 ): Promise<T> => {
   if (!isBackendConfigured()) {
     throw new Error("Backend URL not configured. Please rebuild the app.");
@@ -32,26 +33,39 @@ export const apiCall = async <T = any>(
 
   const url = `${BACKEND_URL}${endpoint}`;
 
-  const fetchOptions: RequestInit = {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options?.headers,
-    },
+  const buildOptions = async (): Promise<RequestInit> => {
+    const opts: RequestInit = {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+      },
+    };
+    const token = await getBearerToken();
+    if (token) {
+      opts.headers = { ...opts.headers, Authorization: `Bearer ${token}` };
+    }
+    return opts;
   };
 
-  const token = await getBearerToken();
-  if (token) {
-    fetchOptions.headers = {
-      ...fetchOptions.headers,
-      Authorization: `Bearer ${token}`,
-    };
+  const response = await fetch(url, await buildOptions());
+
+  if (response.status === 401 && !_retried) {
+    console.log('[API] 401 on', endpoint, '— refreshing JWT and retrying');
+    try {
+      const tokenRes: any = await authClient.$fetch('/token', { method: 'GET' });
+      const fresh = tokenRes?.data?.token ?? tokenRes?.token;
+      if (fresh) {
+        await setBearerToken(fresh);
+        return apiCall<T>(endpoint, options, true);
+      }
+    } catch (e) {
+      console.warn('[API] Token refresh during 401 retry failed:', e);
+    }
   }
 
-  const response = await fetch(url, fetchOptions);
-
   if (!response.ok) {
-    const text = await response.text();
+    const text = await response.text().catch(() => '');
     throw new Error(`API error: ${response.status} - ${text}`);
   }
 
