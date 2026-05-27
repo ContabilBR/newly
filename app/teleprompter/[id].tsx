@@ -38,14 +38,13 @@ import {
   Settings,
   Mic,
   MicOff,
-  Video,
-  VideoOff,
   Timer,
   FlipHorizontal,
   FlipVertical,
   Square,
 } from 'lucide-react-native';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
+import * as MediaLibrary from 'expo-media-library';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { getScript, updateScript } from '@/utils/scriptStore';
@@ -329,6 +328,22 @@ export default function TeleprompterScreen() {
       console.log('[Teleprompter] recordAsync started (auto)');
       const video = await cameraRef.current.recordAsync();
       console.log('[Teleprompter] Recording finished, uri:', video?.uri);
+      if (video?.uri && Platform.OS !== 'web') {
+        try {
+          const { status } = await MediaLibrary.requestPermissionsAsync();
+          if (status === 'granted') {
+            await MediaLibrary.saveToLibraryAsync(video.uri);
+            console.log('[Teleprompter] Saved to media library');
+            showToast(t('videoSavedToGallery'), 'success');
+          } else {
+            console.warn('[Teleprompter] MediaLibrary permission denied');
+            showToast(t('galleryPermissionDenied'), 'error');
+          }
+        } catch (saveErr) {
+          console.warn('[Teleprompter] saveToLibrary failed:', saveErr);
+          showToast(t('videoSaveFailed'), 'error');
+        }
+      }
     } catch (e) {
       console.warn('[Teleprompter] auto-record failed:', e);
       setIsRecording(false);
@@ -354,7 +369,6 @@ export default function TeleprompterScreen() {
       setIsRecording(false);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       setRecordingSeconds(0);
-      showToast(t('recordingSaved'), 'success');
       return;
     }
 
@@ -742,16 +756,32 @@ export default function TeleprompterScreen() {
             </View>
           </AnimatedPressable>
 
-          <AnimatedPressable onPress={handleToggleRecording}>
+          <AnimatedPressable onPress={() => {
+            console.log('[Teleprompter] Top bar record/stop button pressed — isRecording:', isRecording);
+            handleToggleRecording();
+          }}>
             <View style={{
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: isRecording ? 'rgba(239, 68, 68, 0.4)' : 'rgba(255,255,255,0.15)',
+              backgroundColor: isRecording ? '#ef4444' : 'rgba(255,255,255,0.15)',
               justifyContent: 'center',
               alignItems: 'center',
             }}>
-              {isRecording ? <VideoOff size={18} color="#ef4444" /> : <Video size={18} color="#fff" />}
+              {isRecording
+                ? <Square size={16} color="#fff" fill="#fff" />
+                : <View style={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    borderWidth: 2,
+                    borderColor: '#ef4444',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}>
+                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444' }} />
+                  </View>
+              }
             </View>
           </AnimatedPressable>
 
@@ -889,36 +919,49 @@ export default function TeleprompterScreen() {
               </View>
             </AnimatedPressable>
 
-            {/* Record / Stop toggle — always visible */}
+            {/* Record / Stop toggle — universal symbols */}
             <AnimatedPressable onPress={() => {
               console.log('[Teleprompter] Bottom record/stop button pressed — isRecording:', isRecording);
               handleToggleRecording();
             }}>
-              <View style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: isRecording ? 'rgba(239, 68, 68, 0.25)' : 'rgba(255,255,255,0.15)',
-                borderWidth: isRecording ? 2 : 0,
-                borderColor: isRecording ? '#ef4444' : 'transparent',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}>
-                {isRecording
-                  ? <Square size={22} color="#ef4444" fill="#ef4444" />
-                  : <View style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 11,
-                      borderWidth: 2,
-                      borderColor: '#ef4444',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                    }}>
-                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#ef4444' }} />
-                    </View>
-                }
-              </View>
+              {isRecording ? (
+                <View style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: '#ef4444',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  shadowColor: '#ef4444',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.6,
+                  shadowRadius: 8,
+                  elevation: 6,
+                }}>
+                  <Square size={20} color="#fff" fill="#fff" />
+                </View>
+              ) : (
+                <View style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: 'rgba(255,255,255,0.15)',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}>
+                  <View style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    borderWidth: 2.5,
+                    borderColor: '#ef4444',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}>
+                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: '#ef4444' }} />
+                  </View>
+                </View>
+              )}
             </AnimatedPressable>
           </View>
         </View>

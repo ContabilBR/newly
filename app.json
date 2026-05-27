@@ -47,7 +47,14 @@
       "expo-web-browser",
       "expo-secure-store",
       "expo-camera",
-      "expo-media-library",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to save your teleprompter recordings to your photo library.",
+          "savePhotosPermission": "Allow $(PRODUCT_NAME) to save your teleprompter recordings to your photo library.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
       [
         "expo-screen-orientation",
         {
