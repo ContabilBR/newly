@@ -72,9 +72,7 @@ export function registerScriptRoutes(app: App) {
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const session = await requireAuth(request, reply);
-      if (!session) {
-        return reply.code(401).send({ error: 'Unauthorized' });
-      }
+      if (!session) return;
       const userId = session.user.id;
 
       app.logger.info({ userId }, 'Fetching scripts');
@@ -152,9 +150,7 @@ export function registerScriptRoutes(app: App) {
       reply: FastifyReply
     ) => {
       const session = await requireAuth(request, reply);
-      if (!session) {
-        return reply.code(401).send({ error: 'Unauthorized' });
-      }
+      if (!session) return;
       const userId = session.user.id;
 
       const { title, content, language, settings } = request.body;
@@ -249,9 +245,7 @@ export function registerScriptRoutes(app: App) {
       reply: FastifyReply
     ) => {
       const session = await requireAuth(request, reply);
-      if (!session) {
-        return reply.code(401).send({ error: 'Unauthorized' });
-      }
+      if (!session) return;
       const userId = session.user.id;
 
       const { id } = request.params;
@@ -345,9 +339,7 @@ export function registerScriptRoutes(app: App) {
       reply: FastifyReply
     ) => {
       const session = await requireAuth(request, reply);
-      if (!session) {
-        return reply.code(401).send({ error: 'Unauthorized' });
-      }
+      if (!session) return;
       const userId = session.user.id;
 
       const { id } = request.params;
@@ -435,9 +427,7 @@ export function registerScriptRoutes(app: App) {
       reply: FastifyReply
     ) => {
       const session = await requireAuth(request, reply);
-      if (!session) {
-        return reply.code(401).send({ error: 'Unauthorized' });
-      }
+      if (!session) return;
       const userId = session.user.id;
 
       const { id } = request.params;
@@ -515,9 +505,7 @@ export function registerScriptRoutes(app: App) {
       reply: FastifyReply
     ) => {
       const session = await requireAuth(request, reply);
-      if (!session) {
-        return reply.code(401).send({ error: 'Unauthorized' });
-      }
+      if (!session) return;
       const userId = session.user.id;
 
       const { id } = request.params;
