@@ -408,8 +408,11 @@ export default function TeleprompterScreen() {
     console.log('[Teleprompter] Play button pressed — current isPlaying:', isPlaying, 'hasContent:', !!params.content);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
+    // Start recording IMMEDIATELY — fire-and-forget, runs in parallel with countdown
+    startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
+
     if (timerSeconds === 0 && currentScrollY.current === 0) {
-      // Countdown
+      // Show countdown overlay while recording is already capturing
       setCountdown(3);
       let count = 3;
       const countInterval = setInterval(() => {
@@ -420,7 +423,6 @@ export default function TeleprompterScreen() {
           setIsPlaying(true);
           startScrolling();
           startTimer();
-          startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
         } else {
           setCountdown(count);
         }
@@ -429,7 +431,6 @@ export default function TeleprompterScreen() {
       setIsPlaying(true);
       startScrolling();
       startTimer();
-      startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
     }
   }, [isPlaying, params.content, timerSeconds, startScrolling, startTimer, startRecording]);
 
@@ -545,6 +546,7 @@ export default function TeleprompterScreen() {
             style={StyleSheet.absoluteFillObject}
             facing="front"
             mode="video"
+            mute={false}
             onCameraReady={() => {
               console.log('[Teleprompter] Camera ready');
               setCameraReady(true);
