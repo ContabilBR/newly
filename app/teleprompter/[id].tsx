@@ -43,6 +43,7 @@ import {
   Timer,
   FlipHorizontal,
   FlipVertical,
+  Square,
 } from 'lucide-react-native';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -279,11 +280,6 @@ export default function TeleprompterScreen() {
 
   const startRecording = useCallback(async (): Promise<boolean> => {
     if (isRecording) return true;
-    // Only attempt on native — web sandbox blocks recordAsync anyway
-    if (Platform.OS === 'web') {
-      console.log('[Teleprompter] Skipping auto-record on web');
-      return false;
-    }
     if (!cameraPermission?.granted) {
       console.log('[Teleprompter] Requesting camera permission for auto-record');
       const res = await requestCameraPermission();
@@ -517,24 +513,41 @@ export default function TeleprompterScreen() {
         </View>
       )}
 
-      {/* Recording indicator */}
+      {/* Recording indicator + tap-to-stop button */}
       {isRecording && (
-        <View style={{
+        <AnimatedPressable onPress={handleToggleRecording} style={{
           position: 'absolute',
           top: insets.top + 16,
           left: 20,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-          backgroundColor: 'rgba(239, 68, 68, 0.9)',
-          borderRadius: 20,
-          paddingHorizontal: 12,
-          paddingVertical: 6,
           zIndex: 50,
         }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />
-          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{recordingDisplay}</Text>
-        </View>
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: 'rgba(239, 68, 68, 0.95)',
+            borderRadius: 22,
+            paddingLeft: 12,
+            paddingRight: 14,
+            paddingVertical: 8,
+            shadowColor: '#ef4444',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.4,
+            shadowRadius: 8,
+            elevation: 6,
+          }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#fff' }} />
+            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{recordingDisplay}</Text>
+            <View style={{
+              width: 1,
+              height: 14,
+              backgroundColor: 'rgba(255,255,255,0.5)',
+              marginHorizontal: 4,
+            }} />
+            <Square size={12} color="#fff" fill="#fff" />
+            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>Stop</Text>
+          </View>
+        </AnimatedPressable>
       )}
 
       {/* Reading line */}
