@@ -34,7 +34,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { apiGet, apiPost, apiPatch } from '@/utils/api';
+import { getScript, createScript, updateScript } from '@/utils/scriptStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import { exportScriptAsTxt, exportScriptAsPromptflow } from '@/utils/backup';
@@ -113,12 +113,19 @@ export default function EditorScreen() {
 
   const loadScript = async (scriptId: string) => {
     try {
-      const data = await apiGet<{ script: Script }>(`/api/scripts/${scriptId}`);
-      console.log('[Editor] Script loaded:', data.script?.id);
-      setTitle(data.script.title);
-      setContent(data.script.content);
-      setLanguage(data.script.language);
-      setSettings(data.script.settings || {});
+      console.log('[Editor] Loading script from local storage:', scriptId);
+      const script = await getScript(scriptId);
+      if (!script) {
+        console.warn('[Editor] Script not found:', scriptId);
+        showToast(t('saveError'), 'error');
+        router.back();
+        return;
+      }
+      console.log('[Editor] Script loaded:', script.id);
+      setTitle(script.title);
+      setContent(script.content);
+      setLanguage(script.language);
+      setSettings(script.settings || {});
     } catch (err: any) {
       console.error('[Editor] Failed to load script:', err);
       showToast(t('saveError'), 'error');
@@ -145,21 +152,21 @@ export default function EditorScreen() {
 
     try {
       if (scriptId) {
-        console.log('[Editor] Auto-saving script (PATCH):', scriptId);
-        await apiPatch(`/api/scripts/${scriptId}`, payload);
+        console.log('[Editor] Auto-saving script (updateScript):', scriptId);
+        await updateScript(scriptId, payload);
         console.log('[Editor] Script saved:', scriptId);
       } else {
-        console.log('[Editor] Creating new script (POST)');
-        const data = await apiPost<{ script: Script }>('/api/scripts', payload);
-        console.log('[Editor] Script created:', data.script?.id);
-        setScriptId(data.script.id);
+        console.log('[Editor] Creating new script (createScript)');
+        const script = await createScript(payload);
+        console.log('[Editor] Script created:', script.id);
+        setScriptId(script.id);
       }
       setSaveState('saved');
       setTimeout(() => setSaveState('idle'), 2000);
     } catch (err: any) {
       console.error('[Editor] Save failed:', err);
       setSaveState('idle');
-      showToast(t('saveError'), 'error');
+      showToast('Não foi possível salvar', 'error');
     } finally {
       isSaving.current = false;
     }

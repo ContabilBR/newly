@@ -48,7 +48,7 @@ import {
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
-import { apiGet, apiPatch } from '@/utils/api';
+import { getScript, updateScript } from '@/utils/scriptStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -197,11 +197,18 @@ export default function TeleprompterScreen() {
 
   const loadScript = async (scriptId: string) => {
     try {
-      const data = await apiGet<{ script: Script }>(`/api/scripts/${scriptId}`);
-      console.log('[Teleprompter] Script loaded:', data.script?.id);
-      setScript(data.script);
-      if (data.script.settings) {
-        setSettings((prev) => ({ ...prev, ...data.script.settings }));
+      console.log('[Teleprompter] Loading script from local storage:', scriptId);
+      const script = await getScript(scriptId);
+      if (!script) {
+        console.warn('[Teleprompter] Script not found:', scriptId);
+        showToast('Could not load script', 'error');
+        setLoading(false);
+        return;
+      }
+      console.log('[Teleprompter] Script loaded:', script.id);
+      setScript(script);
+      if (script.settings) {
+        setSettings((prev) => ({ ...prev, ...script.settings }));
       }
     } catch (err: any) {
       console.error('[Teleprompter] Failed to load script:', err);
@@ -212,10 +219,10 @@ export default function TeleprompterScreen() {
   };
 
   const saveSettings = useCallback(async (newSettings: TeleprompterSettings) => {
-    if (!id) return;
+    if (!id || id === 'unsaved') return;
     console.log('[Teleprompter] Saving settings for script:', id);
     try {
-      await apiPatch(`/api/scripts/${id}`, { settings: newSettings });
+      await updateScript(id, { settings: newSettings });
       console.log('[Teleprompter] Settings saved');
     } catch (err: any) {
       console.error('[Teleprompter] Failed to save settings:', err);

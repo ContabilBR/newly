@@ -30,8 +30,7 @@ import * as Haptics from 'expo-haptics';
 import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
-import { apiGet } from '@/utils/api';
-import { Script } from '@/types/script';
+import { listScripts } from '@/utils/scriptStore';
 import { exportBundle, getLastBackupAt } from '@/utils/backup';
 
 const LANGUAGES = [
@@ -107,10 +106,9 @@ export default function SettingsScreen() {
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBackingUp(true);
     try {
-      console.log('[Settings] Fetching all scripts for backup via GET /api/scripts');
-      const data = await apiGet<{ scripts: Script[] }>('/api/scripts');
-      const scripts = data.scripts || [];
-      console.log('[Settings] Scripts fetched for backup:', scripts.length);
+      console.log('[Settings] Loading all scripts from local storage for backup');
+      const scripts = await listScripts();
+      console.log('[Settings] Scripts loaded for backup:', scripts.length);
 
       if (scripts.length === 0) {
         showToast(t('backup.importEmpty'), 'info');

@@ -35,7 +35,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
-import { apiGet, apiPost, apiPatch, apiDelete } from '@/utils/api';
+import { listScripts, createScript, updateScript, deleteScript, duplicateScript } from '@/utils/scriptStore';
 import { Script } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import {
@@ -118,7 +118,7 @@ function AnimatedListItem({ index, children }: { index: number; children: React.
 export default function LibraryScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  useAuth();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
   const colorScheme = useColorScheme();
@@ -141,15 +141,15 @@ export default function LibraryScreen() {
     : scripts;
 
   const fetchScripts = useCallback(async (isRefresh = false) => {
-    console.log('[Library] Fetching scripts from API');
+    console.log('[Library] Fetching scripts from local storage');
     if (!isRefresh) setLoading(true);
     try {
-      const data = await apiGet<{ scripts: Script[] }>('/api/scripts');
-      console.log('[Library] Scripts fetched:', data.scripts?.length ?? 0);
+      const scripts = await listScripts();
+      console.log('[Library] Scripts loaded:', scripts.length);
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      setScripts(data.scripts || []);
+      setScripts(scripts);
     } catch (err: any) {
-      console.error('[Library] Failed to fetch scripts:', err?.message || err);
+      console.error('[Library] Failed to load scripts:', err?.message || err);
       showToast(t('syncError'), 'error');
     } finally {
       setLoading(false);
@@ -158,9 +158,8 @@ export default function LibraryScreen() {
   }, []);
 
   useEffect(() => {
-    if (authLoading || !user) return;
     fetchScripts();
-  }, [authLoading, user]);
+  }, []);
 
   const handleRefresh = () => {
     console.log('[Library] Pull-to-refresh triggered');
@@ -198,10 +197,12 @@ export default function LibraryScreen() {
     setShowMenu(false);
     setActionLoading(true);
     try {
-      const data = await apiPost<{ script: Script }>(`/api/scripts/${menuScript.id}/duplicate`, {});
-      console.log('[Library] Script duplicated:', data.script?.id);
+      const script = await duplicateScript(menuScript.id);
+      if (!script) throw new Error('Duplicate returned null');
+      console.log('[Library] Script duplicated:', script.id);
+      const updated = await listScripts();
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      setScripts((prev) => [data.script, ...prev]);
+      setScripts(updated);
       showToast('Script duplicated', 'success');
     } catch (err: any) {
       console.error('[Library] Duplicate failed:', err);
@@ -222,10 +223,11 @@ export default function LibraryScreen() {
     setShowDelete(false);
     setActionLoading(true);
     try {
-      await apiDelete(`/api/scripts/${menuScript.id}`);
+      await deleteScript(menuScript.id);
       console.log('[Library] Script deleted:', menuScript.id);
+      const updated = await listScripts();
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      setScripts((prev) => prev.filter((s) => s.id !== menuScript.id));
+      setScripts(updated);
       showToast('Script deleted', 'success');
     } catch (err: any) {
       console.error('[Library] Delete failed:', err);
@@ -242,10 +244,12 @@ export default function LibraryScreen() {
     setShowRename(false);
     setActionLoading(true);
     try {
-      const data = await apiPatch<{ script: Script }>(`/api/scripts/${menuScript.id}`, { title: renameValue.trim() });
-      console.log('[Library] Script renamed:', data.script?.id);
+      const updated = await updateScript(menuScript.id, { title: renameValue.trim() });
+      if (!updated) throw new Error('Update returned null');
+      console.log('[Library] Script renamed:', updated.id);
+      const all = await listScripts();
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      setScripts((prev) => prev.map((s) => (s.id === menuScript.id ? data.script : s)));
+      setScripts(all);
       showToast('Script renamed', 'success');
     } catch (err: any) {
       console.error('[Library] Rename failed:', err);
@@ -279,13 +283,13 @@ export default function LibraryScreen() {
 
       const created: Script[] = [];
       for (const s of parsed.scripts) {
-        console.log('[Library] Creating imported script via POST /api/scripts:', s.title);
-        const data = await apiPost<{ script: Script }>('/api/scripts', {
+        console.log('[Library] Creating imported script via scriptStore:', s.title);
+        const script = await createScript({
           title: s.title,
           content: s.content,
           language: s.language,
         });
-        created.push(data.script);
+        created.push(script);
       }
 
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
