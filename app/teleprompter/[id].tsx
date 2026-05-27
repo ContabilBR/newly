@@ -277,6 +277,72 @@ export default function TeleprompterScreen() {
     }
   }, []);
 
+  const startRecording = useCallback(async (): Promise<boolean> => {
+    if (isRecording) return true;
+    // Only attempt on native — web sandbox blocks recordAsync anyway
+    if (Platform.OS === 'web') {
+      console.log('[Teleprompter] Skipping auto-record on web');
+      return false;
+    }
+    if (!cameraPermission?.granted) {
+      console.log('[Teleprompter] Requesting camera permission for auto-record');
+      const res = await requestCameraPermission();
+      if (!res.granted) {
+        console.log('[Teleprompter] Camera permission denied — skipping auto-record');
+        return false;
+      }
+    }
+    if (!micPermission?.granted) {
+      console.log('[Teleprompter] Requesting mic permission for auto-record');
+      await requestMicPermission();
+    }
+    if (!cameraRef.current) {
+      console.log('[Teleprompter] Camera ref not ready — skipping auto-record');
+      return false;
+    }
+
+    setIsRecording(true);
+    setRecordingSeconds(0);
+    if (recordingInterval.current) clearInterval(recordingInterval.current);
+    recordingInterval.current = setInterval(() => {
+      setRecordingSeconds((prev) => prev + 1);
+    }, 1000);
+
+    try {
+      console.log('[Teleprompter] recordAsync started (auto)');
+      const video = await cameraRef.current.recordAsync();
+      console.log('[Teleprompter] Recording finished, uri:', video?.uri);
+    } catch (e) {
+      console.warn('[Teleprompter] recordAsync failed:', e);
+    }
+    return true;
+  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission]);
+
+  const handleToggleRecording = useCallback(async () => {
+    console.log('[Teleprompter] Recording toggled:', !isRecording);
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+    if (isRecording) {
+      try {
+        await cameraRef.current?.stopRecording();
+      } catch (e) {
+        console.warn('[Teleprompter] stopRecording failed:', e);
+      }
+      setIsRecording(false);
+      if (recordingInterval.current) clearInterval(recordingInterval.current);
+      setRecordingSeconds(0);
+      showToast(t('recordingSaved'), 'success');
+      return;
+    }
+
+    if (!cameraRef.current) {
+      showToast('Camera not ready', 'error');
+      return;
+    }
+    // Manual start via red button — also haptics for the start press
+    await startRecording();
+  }, [isRecording, startRecording, t]);
+
   const handlePlay = useCallback(() => {
     console.log('[Teleprompter] Play button pressed');
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -293,6 +359,7 @@ export default function TeleprompterScreen() {
           setIsPlaying(true);
           startScrolling();
           startTimer();
+          startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
         } else {
           setCountdown(count);
         }
@@ -301,8 +368,9 @@ export default function TeleprompterScreen() {
       setIsPlaying(true);
       startScrolling();
       startTimer();
+      startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
     }
-  }, [timerSeconds, startScrolling, startTimer]);
+  }, [timerSeconds, startScrolling, startTimer, startRecording]);
 
   const handlePause = useCallback(() => {
     console.log('[Teleprompter] Pause button pressed');
@@ -362,57 +430,6 @@ export default function TeleprompterScreen() {
     setVoiceSync((prev) => !prev);
     showToast(voiceSync ? 'Voice sync disabled' : 'Voice sync enabled (best effort)', 'info');
   }, [voiceSync]);
-
-  const handleToggleRecording = useCallback(async () => {
-    console.log('[Teleprompter] Recording toggled:', !isRecording);
-    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    if (isRecording) {
-      // Stop recording
-      try {
-        await cameraRef.current?.stopRecording();
-      } catch (e) {
-        console.warn('[Teleprompter] stopRecording failed:', e);
-      }
-      setIsRecording(false);
-      if (recordingInterval.current) clearInterval(recordingInterval.current);
-      setRecordingSeconds(0);
-      showToast(t('recordingSaved'), 'success');
-      return;
-    }
-
-    // Start recording — ensure permissions first
-    if (!cameraPermission?.granted) {
-      console.log('[Teleprompter] Requesting camera permission before recording');
-      const res = await requestCameraPermission();
-      if (!res.granted) {
-        showToast('Camera permission required', 'error');
-        return;
-      }
-    }
-    if (!micPermission?.granted) {
-      console.log('[Teleprompter] Requesting mic permission before recording');
-      await requestMicPermission();
-    }
-    if (!cameraRef.current) {
-      showToast('Camera not ready', 'error');
-      return;
-    }
-
-    setIsRecording(true);
-    setRecordingSeconds(0);
-    recordingInterval.current = setInterval(() => {
-      setRecordingSeconds((prev) => prev + 1);
-    }, 1000);
-
-    try {
-      console.log('[Teleprompter] recordAsync started');
-      const video = await cameraRef.current.recordAsync();
-      console.log('[Teleprompter] Recording finished, uri:', video?.uri);
-    } catch (e) {
-      console.warn('[Teleprompter] recordAsync failed:', e);
-    }
-  }, [isRecording, cameraPermission, micPermission]);
 
   // Tap gesture: toggle play/pause
   const tapGesture = Gesture.Tap().onEnd(() => {
