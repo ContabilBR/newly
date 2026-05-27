@@ -130,6 +130,7 @@ export default function TeleprompterScreen() {
 
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
+  const [mediaLibraryPermission, requestMediaLibraryPermission] = MediaLibrary.usePermissions();
   const [cameraReady, setCameraReady] = useState(false);
   const cameraRef = useRef<CameraView | null>(null);
 
@@ -147,15 +148,25 @@ export default function TeleprompterScreen() {
     speedRef.current = settings.scrollSpeed || 50;
   }, [settings.scrollSpeed]);
 
-  // Auto-request camera + mic permissions on mount (native only)
+  // Auto-request camera + mic + media library permissions on mount (native only)
   useEffect(() => {
     if (Platform.OS === 'web') return;
     (async () => {
-      console.log('[Teleprompter] Requesting camera permission');
-      if (!cameraPermission?.granted) await requestCameraPermission();
-      console.log('[Teleprompter] Requesting microphone permission');
-      if (!micPermission?.granted) await requestMicPermission();
+      if (!cameraPermission?.granted) {
+        console.log('[Teleprompter] Requesting camera permission');
+        await requestCameraPermission();
+      }
+      if (!micPermission?.granted) {
+        console.log('[Teleprompter] Requesting microphone permission');
+        await requestMicPermission();
+      }
+      if (!mediaLibraryPermission?.granted) {
+        console.log('[Teleprompter] Requesting media library permission');
+        const result = await requestMediaLibraryPermission();
+        console.log('[Teleprompter] Media library permission status:', result?.status);
+      }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load script — use inline params if provided, skipping the network fetch
@@ -338,8 +349,13 @@ export default function TeleprompterScreen() {
       console.log('[Teleprompter] Recording finished, uri:', video?.uri);
       if (video?.uri && Platform.OS !== 'web') {
         try {
-          const { status } = await MediaLibrary.requestPermissionsAsync();
-          if (status === 'granted') {
+          let granted = mediaLibraryPermission?.granted ?? false;
+          if (!granted) {
+            console.log('[Teleprompter] Media library permission not cached — requesting now');
+            const result = await requestMediaLibraryPermission();
+            granted = result?.granted ?? false;
+          }
+          if (granted) {
             await MediaLibrary.saveToLibraryAsync(video.uri);
             console.log('[Teleprompter] Saved to media library');
             showToast(t('videoSavedToGallery'), 'success');
@@ -371,7 +387,7 @@ export default function TeleprompterScreen() {
       }
     }
     return true;
-  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission, t]);
+  }, [isRecording, cameraPermission, micPermission, mediaLibraryPermission, requestCameraPermission, requestMicPermission, requestMediaLibraryPermission, t]);
 
   const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
@@ -626,6 +642,9 @@ export default function TeleprompterScreen() {
               {'REC '}
               {recordingDisplay}
             </Text>
+            <View style={{ marginLeft: 8 }}>
+              <Mic size={14} color="#fff" />
+            </View>
             <View style={{
               width: 1,
               height: 16,

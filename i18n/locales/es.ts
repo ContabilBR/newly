@@ -96,7 +96,7 @@ export default {
   recordingSaved: 'Grabación detenida',
   recordingError: 'No se pudo guardar la grabación',
   videoSavedToGallery: 'Video guardado en la galería',
-  galleryPermissionDenied: 'Se denegó el permiso para guardar en la galería',
+  galleryPermissionDenied: 'Permiso de galería denegado. Habilítalo en Ajustes para guardar grabaciones.',
   videoSaveFailed: 'Error al guardar el video en la galería',
   cameraPermission: 'Se requiere permiso de cámara',
   micPermission: 'Se requiere permiso de micrófono',

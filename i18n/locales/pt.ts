@@ -96,7 +96,7 @@ export default {
   recordingSaved: 'Gravação parada',
   recordingError: 'Não foi possível salvar a gravação',
   videoSavedToGallery: 'Vídeo salvo na galeria',
-  galleryPermissionDenied: 'Permissão para salvar na galeria foi negada',
+  galleryPermissionDenied: 'Permissão da galeria negada. Habilite em Ajustes para salvar gravações.',
   videoSaveFailed: 'Falha ao salvar vídeo na galeria',
   cameraPermission: 'Permissão de câmera necessária',
   micPermission: 'Permissão de microfone necessária',

@@ -96,7 +96,7 @@ export default {
   recordingSaved: 'Recording stopped',
   recordingError: 'Could not save recording',
   videoSavedToGallery: 'Video saved to gallery',
-  galleryPermissionDenied: 'Permission to save to gallery was denied',
+  galleryPermissionDenied: 'Gallery permission denied. Enable it in Settings to save recordings.',
   videoSaveFailed: 'Failed to save video to gallery',
   cameraPermission: 'Camera permission required',
   micPermission: 'Microphone permission required',
