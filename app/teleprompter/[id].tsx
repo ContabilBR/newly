@@ -306,24 +306,30 @@ export default function TeleprompterScreen() {
       return false;
     }
 
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    }
-    console.log('[Teleprompter] startRecording: starting recording now');
-    setIsRecording(true);
-    setRecordingSeconds(0);
-    showToast('Recording started', 'success');
-    if (recordingInterval.current) clearInterval(recordingInterval.current);
-    recordingInterval.current = setInterval(() => {
-      setRecordingSeconds((prev) => prev + 1);
-    }, 1000);
-
     try {
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      console.log('[Teleprompter] startRecording: starting recording now');
+      setIsRecording(true);
+      setRecordingSeconds(0);
+      showToast('Recording started', 'success');
+      if (recordingInterval.current) clearInterval(recordingInterval.current);
+      recordingInterval.current = setInterval(() => {
+        setRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+
       console.log('[Teleprompter] recordAsync started (auto)');
       const video = await cameraRef.current.recordAsync();
       console.log('[Teleprompter] Recording finished, uri:', video?.uri);
     } catch (e) {
-      console.warn('[Teleprompter] recordAsync failed:', e);
+      console.warn('[Teleprompter] auto-record failed:', e);
+      setIsRecording(false);
+      if (recordingInterval.current) {
+        clearInterval(recordingInterval.current);
+        recordingInterval.current = null;
+      }
+      showToast('Falha ao iniciar gravação', 'error');
     }
     return true;
   }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission]);
@@ -354,7 +360,7 @@ export default function TeleprompterScreen() {
   }, [isRecording, startRecording, t]);
 
   const handlePlay = useCallback(() => {
-    console.log('[Teleprompter] Play button pressed');
+    console.log('[Teleprompter] Play button pressed — current isPlaying:', isPlaying, 'hasContent:', !!params.content);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     if (timerSeconds === 0 && currentScrollY.current === 0) {
@@ -380,7 +386,7 @@ export default function TeleprompterScreen() {
       startTimer();
       startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
     }
-  }, [timerSeconds, startScrolling, startTimer, startRecording]);
+  }, [isPlaying, params.content, timerSeconds, startScrolling, startTimer, startRecording]);
 
   const handlePause = useCallback(() => {
     console.log('[Teleprompter] Pause button pressed');
@@ -530,12 +536,15 @@ export default function TeleprompterScreen() {
       {/* Recording indicator + tap-to-stop button */}
       {isRecording && (
         <AnimatedPressable
-          onPress={handleToggleRecording}
+          onPress={() => {
+            console.log('[Teleprompter] REC pill tapped — stopping recording');
+            handleToggleRecording();
+          }}
           style={{
             position: 'absolute',
             top: insets.top + 16,
             left: 20,
-            zIndex: 50,
+            zIndex: 200,
           }}
         >
           <View style={{
@@ -827,7 +836,7 @@ export default function TeleprompterScreen() {
           </View>
 
           {/* Playback controls */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
             <AnimatedPressable onPress={handleRestart}>
               <View style={{
                 width: 52,
@@ -870,6 +879,38 @@ export default function TeleprompterScreen() {
                 alignItems: 'center',
               }}>
                 <SkipForward size={22} color="#fff" />
+              </View>
+            </AnimatedPressable>
+
+            {/* Record / Stop toggle — always visible */}
+            <AnimatedPressable onPress={() => {
+              console.log('[Teleprompter] Bottom record/stop button pressed — isRecording:', isRecording);
+              handleToggleRecording();
+            }}>
+              <View style={{
+                width: 52,
+                height: 52,
+                borderRadius: 26,
+                backgroundColor: isRecording ? 'rgba(239, 68, 68, 0.25)' : 'rgba(255,255,255,0.15)',
+                borderWidth: isRecording ? 2 : 0,
+                borderColor: isRecording ? '#ef4444' : 'transparent',
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}>
+                {isRecording
+                  ? <Square size={22} color="#ef4444" fill="#ef4444" />
+                  : <View style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      borderWidth: 2,
+                      borderColor: '#ef4444',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}>
+                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#ef4444' }} />
+                    </View>
+                }
               </View>
             </AnimatedPressable>
           </View>
