@@ -44,6 +44,7 @@ import {
   FlipHorizontal,
   FlipVertical,
 } from 'lucide-react-native';
+import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { apiGet, apiPatch } from '@/utils/api';
@@ -127,6 +128,11 @@ export default function TeleprompterScreen() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [micPermission, requestMicPermission] = useMicrophonePermissions();
+  const [cameraReady, setCameraReady] = useState(false);
+  const cameraRef = useRef<CameraView | null>(null);
+
   const scrollRef = useRef<ScrollView>(null);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -138,6 +144,17 @@ export default function TeleprompterScreen() {
   useEffect(() => {
     speedRef.current = settings.scrollSpeed || 50;
   }, [settings.scrollSpeed]);
+
+  // Auto-request camera + mic permissions on mount (native only)
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    (async () => {
+      console.log('[Teleprompter] Requesting camera permission');
+      if (!cameraPermission?.granted) await requestCameraPermission();
+      console.log('[Teleprompter] Requesting microphone permission');
+      if (!micPermission?.granted) await requestMicPermission();
+    })();
+  }, []);
 
   // Load script — use inline params if provided, skipping the network fetch
   useEffect(() => {
@@ -170,6 +187,9 @@ export default function TeleprompterScreen() {
       stopScrolling();
       if (timerInterval.current) clearInterval(timerInterval.current);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
+      if (cameraRef.current) {
+        cameraRef.current.stopRecording?.();
+      }
     };
   }, [id, paramContent, paramTitle, paramLanguage]);
 
@@ -343,22 +363,56 @@ export default function TeleprompterScreen() {
     showToast(voiceSync ? 'Voice sync disabled' : 'Voice sync enabled (best effort)', 'info');
   }, [voiceSync]);
 
-  const handleToggleRecording = useCallback(() => {
+  const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
     if (isRecording) {
+      // Stop recording
+      try {
+        await cameraRef.current?.stopRecording();
+      } catch (e) {
+        console.warn('[Teleprompter] stopRecording failed:', e);
+      }
       setIsRecording(false);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       setRecordingSeconds(0);
       showToast(t('recordingSaved'), 'success');
-    } else {
-      setIsRecording(true);
-      setRecordingSeconds(0);
-      recordingInterval.current = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
-      }, 1000);
+      return;
     }
-  }, [isRecording]);
+
+    // Start recording — ensure permissions first
+    if (!cameraPermission?.granted) {
+      console.log('[Teleprompter] Requesting camera permission before recording');
+      const res = await requestCameraPermission();
+      if (!res.granted) {
+        showToast('Camera permission required', 'error');
+        return;
+      }
+    }
+    if (!micPermission?.granted) {
+      console.log('[Teleprompter] Requesting mic permission before recording');
+      await requestMicPermission();
+    }
+    if (!cameraRef.current) {
+      showToast('Camera not ready', 'error');
+      return;
+    }
+
+    setIsRecording(true);
+    setRecordingSeconds(0);
+    recordingInterval.current = setInterval(() => {
+      setRecordingSeconds((prev) => prev + 1);
+    }, 1000);
+
+    try {
+      console.log('[Teleprompter] recordAsync started');
+      const video = await cameraRef.current.recordAsync();
+      console.log('[Teleprompter] Recording finished, uri:', video?.uri);
+    } catch (e) {
+      console.warn('[Teleprompter] recordAsync failed:', e);
+    }
+  }, [isRecording, cameraPermission, micPermission]);
 
   // Tap gesture: toggle play/pause
   const tapGesture = Gesture.Tap().onEnd(() => {
@@ -405,6 +459,25 @@ export default function TeleprompterScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: settings.backgroundColor || '#000' }}>
+      {/* Camera preview — front-facing, behind text */}
+      {cameraPermission?.granted && (
+        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+          <CameraView
+            ref={cameraRef}
+            style={StyleSheet.absoluteFillObject}
+            facing="front"
+            mode="video"
+            onCameraReady={() => {
+              console.log('[Teleprompter] Camera ready');
+              setCameraReady(true);
+            }}
+            videoQuality="720p"
+          />
+          {/* Dim overlay so text stays readable */}
+          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
+        </View>
+      )}
+
       {/* Countdown overlay */}
       {countdown !== null && (
         <View style={{
