@@ -66,6 +66,19 @@ describe("API Integration Tests", () => {
       await expectStatus(res, 400);
     });
 
+    test("Create script with title exceeding maxLength", async () => {
+      const longTitle = "a".repeat(201);
+      const res = await authenticatedApi("/api/scripts", authToken, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: longTitle,
+          content: "console.log('long title');",
+        }),
+      });
+      await expectStatus(res, 400);
+    });
+
     test("List scripts (returns created script)", async () => {
       const res = await authenticatedApi("/api/scripts", authToken);
       await expectStatus(res, 200);
@@ -129,6 +142,16 @@ describe("API Integration Tests", () => {
       expect(data.script.title).toBe("Partially Updated");
       // Content should remain unchanged
       expect(data.script.content).toBe("console.log('updated');");
+    });
+
+    test("Update script with title exceeding maxLength", async () => {
+      const longTitle = "a".repeat(201);
+      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: longTitle }),
+      });
+      await expectStatus(res, 400);
     });
 
     test("Update nonexistent script", async () => {
