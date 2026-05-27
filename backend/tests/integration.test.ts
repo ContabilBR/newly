@@ -55,6 +55,17 @@ describe("API Integration Tests", () => {
       await expectStatus(res, 400);
     });
 
+    test("Create script without required fields (missing title)", async () => {
+      const res = await authenticatedApi("/api/scripts", authToken, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: "console.log('no title');",
+        }),
+      });
+      await expectStatus(res, 400);
+    });
+
     test("List scripts (returns created script)", async () => {
       const res = await authenticatedApi("/api/scripts", authToken);
       await expectStatus(res, 200);
