@@ -93,7 +93,8 @@ function formatTimer(seconds: number): string {
 
 export default function TeleprompterScreen() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; title?: string; content?: string; language?: string }>();
+  const { id, title: paramTitle, content: paramContent, language: paramLanguage } = params;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
@@ -138,11 +139,23 @@ export default function TeleprompterScreen() {
     speedRef.current = settings.scrollSpeed || 50;
   }, [settings.scrollSpeed]);
 
-  // Load script
+  // Load script — use inline params if provided, skipping the network fetch
   useEffect(() => {
-    if (id) {
+    if (paramContent) {
+      console.log('[Teleprompter] Using inline params, skipping fetch');
+      setScript({
+        id: id || 'unsaved',
+        title: paramTitle || 'Untitled',
+        content: paramContent,
+        language: paramLanguage,
+        settings: {},
+      } as any);
+      setLoading(false);
+    } else if (id && id !== 'unsaved') {
       console.log('[Teleprompter] Loading script:', id);
       loadScript(id);
+    } else {
+      setLoading(false);
     }
     KeepAwake.activateKeepAwakeAsync();
     ScreenOrientation.unlockAsync();
@@ -154,7 +167,7 @@ export default function TeleprompterScreen() {
       if (timerInterval.current) clearInterval(timerInterval.current);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
     };
-  }, []);
+  }, [id, paramContent, paramTitle, paramLanguage]);
 
   const loadScript = async (scriptId: string) => {
     try {

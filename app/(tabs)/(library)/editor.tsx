@@ -33,6 +33,7 @@ import * as ClipboardLib from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { apiGet, apiPost, apiPatch } from '@/utils/api';
 import { Script, TeleprompterSettings } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
@@ -74,6 +75,7 @@ export default function EditorScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
 
@@ -98,13 +100,16 @@ export default function EditorScreen() {
   useEffect(() => { latestLanguage.current = language; }, [language]);
   useEffect(() => { latestSettings.current = settings; }, [settings]);
 
-  // Load existing script
+  // Load existing script — wait for auth to settle before firing any API call
   useEffect(() => {
+    if (authLoading || !user) return;
     if (id) {
       console.log('[Editor] Loading script:', id);
       loadScript(id);
+    } else {
+      setLoading(false);
     }
-  }, [id]);
+  }, [id, authLoading, user]);
 
   const loadScript = async (scriptId: string) => {
     try {
@@ -123,6 +128,10 @@ export default function EditorScreen() {
   };
 
   const saveScript = useCallback(async () => {
+    if (authLoading || !user) {
+      console.log('[Editor] Skipping save — auth not ready');
+      return;
+    }
     if (isSaving.current) return;
     isSaving.current = true;
     setSaveState('saving');
@@ -246,14 +255,28 @@ export default function EditorScreen() {
   const handleStartTeleprompter = async () => {
     console.log('[Editor] Start teleprompter button pressed, scriptId:', scriptId);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    // Save first
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    await saveScript();
-    if (scriptId) {
-      router.push({ pathname: '/teleprompter/[id]', params: { id: scriptId } });
-    } else {
-      showToast('Please wait for the script to save', 'info');
+
+    // Validate there is content to play
+    if (!latestContent.current.trim()) {
+      showToast(t('saveError'), 'error');
+      return;
     }
+
+    // Kick off a save in the background but do NOT block on it
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveScript().catch(() => {});
+
+    // Navigate immediately, passing in-memory content so playback works even
+    // if the network save is slow or fails.
+    router.push({
+      pathname: '/teleprompter/[id]',
+      params: {
+        id: scriptId || 'unsaved',
+        title: latestTitle.current || t('untitledScript'),
+        content: latestContent.current,
+        language: latestLanguage.current || 'en',
+      },
+    });
   };
 
   const handleExport = async () => {

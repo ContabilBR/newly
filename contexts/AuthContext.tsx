@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Platform } from "react-native";
 import * as Linking from "expo-linking";
-import { authClient, setBearerToken, clearAuthTokens } from "@/lib/auth";
+import { authClient, setBearerToken, clearAuthTokens, API_URL } from "@/lib/auth";
 
 interface User {
   id: string;
@@ -100,6 +100,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const fetchTokenFallback = async () => {
+    // Fallback: explicitly fetch JWT from Better Auth's /token endpoint.
+    // This works on web even when CORS doesn't expose the set-auth-jwt header.
+    try {
+      const res = await fetch(`${API_URL}/api/auth/token`, { credentials: "include" });
+      if (res.ok) {
+        const tokenData = await res.json();
+        if (tokenData?.token) {
+          console.log("[Auth] Captured JWT from /token endpoint");
+          await setBearerToken(tokenData.token);
+        }
+      }
+    } catch (e) {
+      console.warn("[Auth] /token fallback failed", e);
+    }
+  };
+
   const fetchUser = async () => {
     try {
       setLoading(true);
@@ -109,6 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const session = await authClient.getSession({
         fetchOptions: { onResponse: captureJwt },
       });
+      // Fallback: fetch JWT explicitly in case CORS blocked the set-auth-jwt header (web).
+      await fetchTokenFallback();
       if (session?.data?.user) {
         console.log("[Auth] fetchUser: session found for", session.data.user.email);
         setUser(session.data.user as User);
@@ -132,6 +151,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         { email, password },
         { onResponse: captureJwt }
       );
+      // Fallback: fetch JWT explicitly in case CORS blocked the set-auth-jwt header (web).
+      await fetchTokenFallback();
       console.log("[Auth] signInWithEmail: sign in succeeded, fetching user");
       await fetchUser();
     } catch (error) {
@@ -147,6 +168,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         { email, password, name: name ?? '' },
         { onResponse: captureJwt }
       );
+      // Fallback: fetch JWT explicitly in case CORS blocked the set-auth-jwt header (web).
+      await fetchTokenFallback();
       console.log("[Auth] signUpWithEmail: sign up succeeded, fetching user");
       await fetchUser();
     } catch (error) {
