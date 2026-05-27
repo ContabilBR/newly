@@ -306,8 +306,13 @@ export default function TeleprompterScreen() {
       return false;
     }
 
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+    console.log('[Teleprompter] startRecording: starting recording now');
     setIsRecording(true);
     setRecordingSeconds(0);
+    showToast('Recording started', 'success');
     if (recordingInterval.current) clearInterval(recordingInterval.current);
     recordingInterval.current = setInterval(() => {
       setRecordingSeconds((prev) => prev + 1);
@@ -524,37 +529,59 @@ export default function TeleprompterScreen() {
 
       {/* Recording indicator + tap-to-stop button */}
       {isRecording && (
-        <AnimatedPressable onPress={handleToggleRecording} style={{
-          position: 'absolute',
-          top: insets.top + 16,
-          left: 20,
-          zIndex: 50,
-        }}>
+        <AnimatedPressable
+          onPress={handleToggleRecording}
+          style={{
+            position: 'absolute',
+            top: insets.top + 16,
+            left: 20,
+            zIndex: 50,
+          }}
+        >
           <View style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 8,
-            backgroundColor: 'rgba(239, 68, 68, 0.95)',
-            borderRadius: 22,
-            paddingLeft: 12,
-            paddingRight: 14,
-            paddingVertical: 8,
+            gap: 10,
+            backgroundColor: '#ef4444',
+            borderRadius: 24,
+            paddingLeft: 14,
+            paddingRight: 18,
+            paddingVertical: 10,
             shadowColor: '#ef4444',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.4,
-            shadowRadius: 8,
-            elevation: 6,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.6,
+            shadowRadius: 12,
+            elevation: 10,
+            borderWidth: 2,
+            borderColor: 'rgba(255,255,255,0.4)',
           }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#fff' }} />
-            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{recordingDisplay}</Text>
+            <View style={{
+              width: 12,
+              height: 12,
+              borderRadius: 6,
+              backgroundColor: '#fff',
+            }} />
+            <Text style={{
+              color: '#fff',
+              fontSize: 16,
+              fontWeight: '800',
+              letterSpacing: 0.5,
+            }}>
+              {'REC '}
+              {recordingDisplay}
+            </Text>
             <View style={{
               width: 1,
-              height: 14,
+              height: 16,
               backgroundColor: 'rgba(255,255,255,0.5)',
-              marginHorizontal: 4,
+              marginHorizontal: 2,
             }} />
-            <Square size={12} color="#fff" fill="#fff" />
-            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>Stop</Text>
+            <Square size={14} color="#fff" fill="#fff" />
+            <Text style={{
+              color: '#fff',
+              fontSize: 14,
+              fontWeight: '700',
+            }}>STOP</Text>
           </View>
         </AnimatedPressable>
       )}
