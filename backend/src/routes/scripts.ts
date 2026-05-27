@@ -30,7 +30,6 @@ interface ScriptResponse {
 
 export function registerScriptRoutes(app: App) {
   const fastify = app.fastify;
-  const requireAuth = app.requireAuth();
 
   // GET /api/scripts - List all scripts for authenticated user
   fastify.get(
@@ -71,18 +70,22 @@ export function registerScriptRoutes(app: App) {
       },
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
+      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      if (!session?.user) {
+        reply.code(401).send({ error: 'Unauthorized' });
+        return;
+      }
+      const userId = session.user.id;
 
-      app.logger.info({ userId: session.user.id }, 'Fetching scripts');
+      app.logger.info({ userId }, 'Fetching scripts');
 
       const scripts = await app.db
         .select()
         .from(schema.scripts)
-        .where(eq(schema.scripts.userId, session.user.id))
+        .where(eq(schema.scripts.userId, userId))
         .orderBy(desc(schema.scripts.updatedAt));
 
-      app.logger.info({ userId: session.user.id, count: scripts.length }, 'Scripts fetched');
+      app.logger.info({ userId, count: scripts.length }, 'Scripts fetched');
 
       return {
         scripts: scripts.map((s) => ({
@@ -148,20 +151,24 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Body: CreateScriptBody }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
+      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      if (!session?.user) {
+        reply.code(401).send({ error: 'Unauthorized' });
+        return;
+      }
+      const userId = session.user.id;
 
       const { title, content, language, settings } = request.body;
 
       app.logger.info(
-        { userId: session.user.id, title },
+        { userId, title },
         'Creating script'
       );
 
       const [newScript] = await app.db
         .insert(schema.scripts)
         .values({
-          userId: session.user.id,
+          userId,
           title,
           content,
           language: language || null,
@@ -170,7 +177,7 @@ export function registerScriptRoutes(app: App) {
         .returning();
 
       app.logger.info(
-        { userId: session.user.id, scriptId: newScript.id },
+        { userId, scriptId: newScript.id },
         'Script created'
       );
 
@@ -242,20 +249,24 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
+      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      if (!session?.user) {
+        reply.code(401).send({ error: 'Unauthorized' });
+        return;
+      }
+      const userId = session.user.id;
 
       const { id } = request.params;
 
-      app.logger.info({ userId: session.user.id, scriptId: id }, 'Fetching script');
+      app.logger.info({ userId, scriptId: id }, 'Fetching script');
 
       const script = await app.db.query.scripts.findFirst({
         where: (scripts, { eq, and }) =>
-          and(eq(scripts.id, id), eq(scripts.userId, session.user.id)),
+          and(eq(scripts.id, id), eq(scripts.userId, userId)),
       });
 
       if (!script) {
-        app.logger.info({ userId: session.user.id, scriptId: id }, 'Script not found');
+        app.logger.info({ userId, scriptId: id }, 'Script not found');
         return reply.status(404).send({ error: 'Not found' });
       }
 
@@ -335,21 +346,25 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string }; Body: UpdateScriptBody }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
+      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      if (!session?.user) {
+        reply.code(401).send({ error: 'Unauthorized' });
+        return;
+      }
+      const userId = session.user.id;
 
       const { id } = request.params;
       const { title, content, language, settings } = request.body;
 
-      app.logger.info({ userId: session.user.id, scriptId: id }, 'Updating script');
+      app.logger.info({ userId, scriptId: id }, 'Updating script');
 
       const script = await app.db.query.scripts.findFirst({
         where: (scripts, { eq, and }) =>
-          and(eq(scripts.id, id), eq(scripts.userId, session.user.id)),
+          and(eq(scripts.id, id), eq(scripts.userId, userId)),
       });
 
       if (!script) {
-        app.logger.info({ userId: session.user.id, scriptId: id }, 'Script not found');
+        app.logger.info({ userId, scriptId: id }, 'Script not found');
         return reply.status(404).send({ error: 'Not found' });
       }
 
@@ -368,7 +383,7 @@ export function registerScriptRoutes(app: App) {
         .where(eq(schema.scripts.id, id))
         .returning();
 
-      app.logger.info({ userId: session.user.id, scriptId: id }, 'Script updated');
+      app.logger.info({ userId, scriptId: id }, 'Script updated');
 
       return {
         script: {
@@ -422,26 +437,30 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
+      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      if (!session?.user) {
+        reply.code(401).send({ error: 'Unauthorized' });
+        return;
+      }
+      const userId = session.user.id;
 
       const { id } = request.params;
 
-      app.logger.info({ userId: session.user.id, scriptId: id }, 'Deleting script');
+      app.logger.info({ userId, scriptId: id }, 'Deleting script');
 
       const script = await app.db.query.scripts.findFirst({
         where: (scripts, { eq, and }) =>
-          and(eq(scripts.id, id), eq(scripts.userId, session.user.id)),
+          and(eq(scripts.id, id), eq(scripts.userId, userId)),
       });
 
       if (!script) {
-        app.logger.info({ userId: session.user.id, scriptId: id }, 'Script not found');
+        app.logger.info({ userId, scriptId: id }, 'Script not found');
         return reply.status(404).send({ error: 'Not found' });
       }
 
       await app.db.delete(schema.scripts).where(eq(schema.scripts.id, id));
 
-      app.logger.info({ userId: session.user.id, scriptId: id }, 'Script deleted');
+      app.logger.info({ userId, scriptId: id }, 'Script deleted');
 
       reply.status(204);
     }
@@ -499,27 +518,31 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
+      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      if (!session?.user) {
+        reply.code(401).send({ error: 'Unauthorized' });
+        return;
+      }
+      const userId = session.user.id;
 
       const { id } = request.params;
 
-      app.logger.info({ userId: session.user.id, scriptId: id }, 'Duplicating script');
+      app.logger.info({ userId, scriptId: id }, 'Duplicating script');
 
       const script = await app.db.query.scripts.findFirst({
         where: (scripts, { eq, and }) =>
-          and(eq(scripts.id, id), eq(scripts.userId, session.user.id)),
+          and(eq(scripts.id, id), eq(scripts.userId, userId)),
       });
 
       if (!script) {
-        app.logger.info({ userId: session.user.id, scriptId: id }, 'Script not found');
+        app.logger.info({ userId, scriptId: id }, 'Script not found');
         return reply.status(404).send({ error: 'Not found' });
       }
 
       const [duplicatedScript] = await app.db
         .insert(schema.scripts)
         .values({
-          userId: session.user.id,
+          userId,
           title: `${script.title} (copy)`,
           content: script.content,
           language: script.language,
@@ -528,7 +551,7 @@ export function registerScriptRoutes(app: App) {
         .returning();
 
       app.logger.info(
-        { userId: session.user.id, originalScriptId: id, newScriptId: duplicatedScript.id },
+        { userId, originalScriptId: id, newScriptId: duplicatedScript.id },
         'Script duplicated'
       );
 
