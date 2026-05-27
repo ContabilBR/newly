@@ -141,6 +141,7 @@ export default function TeleprompterScreen() {
   const scrollInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const currentScrollY = useRef(0);
   const speedRef = useRef(settings.scrollSpeed || 50);
+  const webRecordWarningShownRef = useRef(false);
 
   useEffect(() => {
     speedRef.current = settings.scrollSpeed || 50;
@@ -280,6 +281,14 @@ export default function TeleprompterScreen() {
 
   const startRecording = useCallback(async (): Promise<boolean> => {
     if (isRecording) return true;
+    if (Platform.OS === 'web') {
+      console.log('[Teleprompter] Recording skipped: not supported on web preview');
+      if (!webRecordWarningShownRef.current) {
+        webRecordWarningShownRef.current = true;
+        showToast('Recording is only available on iOS/Android. The teleprompter still plays normally on web.', 'info');
+      }
+      return false;
+    }
     if (!cameraPermission?.granted) {
       console.log('[Teleprompter] Requesting camera permission for auto-record');
       const res = await requestCameraPermission();
