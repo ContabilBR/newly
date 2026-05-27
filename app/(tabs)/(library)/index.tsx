@@ -14,6 +14,7 @@ import {
   useColorScheme,
   Alert,
 } from 'react-native';
+import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -72,8 +73,8 @@ function SkeletonItem() {
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.7, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.7, duration: 800, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: Platform.OS !== 'web' }),
       ])
     ).start();
   }, []);
@@ -102,8 +103,8 @@ function AnimatedListItem({ index, children }: { index: number; children: React.
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 350, delay: index * 50, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 350, delay: index * 50, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 350, delay: index * 50, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(translateY, { toValue: 0, duration: 350, delay: index * 50, useNativeDriver: Platform.OS !== 'web' }),
     ]).start();
   }, []);
 
@@ -117,6 +118,7 @@ function AnimatedListItem({ index, children }: { index: number; children: React.
 export default function LibraryScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
   const colorScheme = useColorScheme();
@@ -147,7 +149,7 @@ export default function LibraryScreen() {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setScripts(data.scripts || []);
     } catch (err: any) {
-      console.error('[Library] Failed to fetch scripts:', err);
+      console.error('[Library] Failed to fetch scripts:', err?.message || err);
       showToast(t('syncError'), 'error');
     } finally {
       setLoading(false);
@@ -156,8 +158,9 @@ export default function LibraryScreen() {
   }, []);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     fetchScripts();
-  }, []);
+  }, [authLoading, user]);
 
   const handleRefresh = () => {
     console.log('[Library] Pull-to-refresh triggered');

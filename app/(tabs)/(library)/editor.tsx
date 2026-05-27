@@ -44,6 +44,30 @@ const LANGUAGE_OPTIONS = [
   { code: 'es', label: 'Español', flag: '🇪🇸' },
 ];
 
+function SaveIndicator({ saveState, onRetry, t }: {
+  saveState: 'idle' | 'saving' | 'saved';
+  onRetry: () => void;
+  t: (key: string) => string;
+}) {
+  if (saveState === 'saving') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <ActivityIndicator size="small" color="rgba(255,255,255,0.7)" />
+        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{t('saving')}</Text>
+      </View>
+    );
+  }
+  if (saveState === 'saved') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Check size={14} color="rgba(255,255,255,0.7)" />
+        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{t('saved')}</Text>
+      </View>
+    );
+  }
+  return null;
+}
+
 export default function EditorScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -292,25 +316,9 @@ export default function EditorScreen() {
 
   const selectedLang = LANGUAGE_OPTIONS.find((l) => l.code === language);
 
-  const SaveIndicator = () => {
-    if (saveState === 'saving') {
-      return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <ActivityIndicator size="small" color="rgba(255,255,255,0.7)" />
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{t('saving')}</Text>
-        </View>
-      );
-    }
-    if (saveState === 'saved') {
-      return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Check size={14} color="rgba(255,255,255,0.7)" />
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{t('saved')}</Text>
-        </View>
-      );
-    }
-    return null;
-  };
+  const handleRetry = useCallback(() => {
+    saveScript();
+  }, [saveScript]);
 
   if (loading) {
     return (
@@ -369,7 +377,7 @@ export default function EditorScreen() {
           />
         </View>
 
-        <SaveIndicator />
+        <SaveIndicator saveState={saveState} onRetry={handleRetry} t={t} />
 
         {/* Export button */}
         <AnimatedPressable onPress={handleExport}>
