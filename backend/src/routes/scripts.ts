@@ -28,6 +28,15 @@ interface ScriptResponse {
   updated_at: string;
 }
 
+function toHeaders(req: FastifyRequest): Headers {
+  const h = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) {
+    if (typeof v === 'string') h.set(k, v);
+    else if (Array.isArray(v)) h.set(k, v.join(', '));
+  }
+  return h;
+}
+
 export function registerScriptRoutes(app: App) {
   const fastify = app.fastify;
 
@@ -70,7 +79,7 @@ export function registerScriptRoutes(app: App) {
       },
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      const session = await app.auth.api.getSession({ headers: toHeaders(request) });
       if (!session?.user) {
         reply.code(401).send({ error: 'Unauthorized' });
         return;
@@ -151,7 +160,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Body: CreateScriptBody }>,
       reply: FastifyReply
     ) => {
-      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      const session = await app.auth.api.getSession({ headers: toHeaders(request) });
       if (!session?.user) {
         reply.code(401).send({ error: 'Unauthorized' });
         return;
@@ -249,7 +258,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      const session = await app.auth.api.getSession({ headers: toHeaders(request) });
       if (!session?.user) {
         reply.code(401).send({ error: 'Unauthorized' });
         return;
@@ -346,7 +355,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string }; Body: UpdateScriptBody }>,
       reply: FastifyReply
     ) => {
-      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      const session = await app.auth.api.getSession({ headers: toHeaders(request) });
       if (!session?.user) {
         reply.code(401).send({ error: 'Unauthorized' });
         return;
@@ -437,7 +446,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      const session = await app.auth.api.getSession({ headers: toHeaders(request) });
       if (!session?.user) {
         reply.code(401).send({ error: 'Unauthorized' });
         return;
@@ -518,7 +527,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await app.auth.api.getSession({ headers: request.headers as any });
+      const session = await app.auth.api.getSession({ headers: toHeaders(request) });
       if (!session?.user) {
         reply.code(401).send({ error: 'Unauthorized' });
         return;
