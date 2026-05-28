@@ -12,7 +12,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Monitor, Mic, Globe, ChevronRight, Plus, BookOpen } from 'lucide-react-native';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
-import { listScripts, createScript } from '@/utils/scriptStore';
+import { listScripts } from '@/utils/scriptStore';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import type { Script } from '@/types/script';
 
@@ -26,7 +26,6 @@ export default function HomeScreen() {
 
   const [recentScripts, setRecentScripts] = useState<Script[]>([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -43,20 +42,10 @@ export default function HomeScreen() {
     }, [])
   );
 
-  const handleCreateScript = useCallback(async () => {
-    console.log('[HomeScreen] Create script button pressed');
-    if (creating) return;
-    setCreating(true);
-    try {
-      const script = await createScript({ title: t('untitledScript'), content: '' });
-      console.log('[HomeScreen] new script created:', script.id);
-      router.push(`/teleprompter/${script.id}`);
-    } catch (err) {
-      console.warn('[HomeScreen] createScript failed:', err);
-    } finally {
-      setCreating(false);
-    }
-  }, [creating, t, router]);
+  const handleCreateScript = useCallback(() => {
+    console.log('[HomeScreen] Create script pressed -> editor');
+    router.push('/(tabs)/(library)/editor');
+  }, [router]);
 
   const handleOpenLibrary = useCallback(() => {
     console.log('[HomeScreen] Open library button pressed');
@@ -165,7 +154,7 @@ export default function HomeScreen() {
           style={[styles.ctaPrimary, { backgroundColor: C.primary }]}
           onPress={handleCreateScript}
           activeOpacity={0.8}
-          disabled={creating}
+
         >
           <Plus size={18} color="#fff" />
           <Text style={styles.ctaPrimaryText}>{t('newScript')}</Text>
