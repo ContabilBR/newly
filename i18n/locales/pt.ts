@@ -24,6 +24,8 @@ export default {
   passwordTooShort: 'A senha deve ter pelo menos 8 caracteres',
   invalidEmail: 'Por favor, insira um e-mail válido',
 
+  home: 'Início',
+
   // Library
   myScripts: 'Meus Scripts',
   searchScripts: 'Buscar scripts...',

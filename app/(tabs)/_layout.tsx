@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { useColorScheme } from 'react-native';
-import { BookOpen, Settings } from 'lucide-react-native';
+import { Home, BookOpen, Settings } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 
@@ -27,6 +27,13 @@ export default function TabLayout() {
         },
       }}
     >
+      <Tabs.Screen
+        name="(home)"
+        options={{
+          title: t('home'),
+          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+        }}
+      />
       <Tabs.Screen
         name="(library)"
         options={{
