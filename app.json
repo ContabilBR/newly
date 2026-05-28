@@ -18,6 +18,7 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "PromptFlow uses the camera to record video while you read your script.",
         "NSMicrophoneUsageDescription": "PromptFlow uses the microphone for voice-controlled scrolling and video recording.",
+        "NSPhotoLibraryUsageDescription": "PromptFlow accesses your photo library to save and retrieve your teleprompter recordings.",
         "NSPhotoLibraryAddUsageDescription": "PromptFlow saves your recorded videos to your photo library.",
         "NSSpeechRecognitionUsageDescription": "PromptFlow uses speech recognition to follow your voice while you read."
       }
