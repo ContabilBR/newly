@@ -71,7 +71,8 @@
         {
           "initialOrientation": "DEFAULT"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "scheme": "promptflow",
     "experiments": {

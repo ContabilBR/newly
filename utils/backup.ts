@@ -4,6 +4,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const LAST_BACKUP_KEY = 'promptflow.lastBackupAt';
 
+// Max package size: 100 MB in bytes
+const MAX_PACKAGE_BYTES = 100 * 1024 * 1024;
+// Max takes per export
+const MAX_TAKES_PER_EXPORT = 50;
+
 export interface BackupScript {
   title: string;
   content: string;
@@ -28,6 +33,44 @@ export interface ImportError {
   message: string;
 }
 
+// ─── Package export types ─────────────────────────────────────────────────────
+
+export interface BackupTake {
+  name?: string;
+  durationMs: number;
+  createdAt: string;
+  orientation?: 'portrait' | 'landscape';
+  /**
+   * Relative filename inside the package, e.g. "takes/take-1.mp4".
+   * The actual video bytes are stored base64-encoded in the `data` field
+   * of the corresponding entry in PromptFlowPackage.takes[].
+   */
+  fileName: string;
+}
+
+/**
+ * PromptFlowPackage — a single JSON file that bundles a script manifest
+ * plus all selected take videos encoded as base64 inline.
+ *
+ * NOTE: This is a pragmatic "JSON with base64 inline" format chosen because
+ * expo-sharing does not support sharing a directory on Android, and a proper
+ * zip library is not currently installed. This should be replaced with a real
+ * zip (e.g. jszip) in a future version.
+ *
+ * TODO: Replace base64-inline encoding with a proper zip archive once a zip
+ * library is added to the project.
+ */
+export interface PromptFlowPackage {
+  version: 1;
+  type: 'package';
+  exportedAt: string;
+  app: 'PromptFlow';
+  script: BackupScript;
+  takes: (BackupTake & { data: string })[];
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 function sanitizeFilename(title: string): string {
   const sanitized = title
     .replace(/[/\\:*?"<>|]/g, '')
@@ -51,6 +94,8 @@ async function shareFile(uri: string, mimeType: string, UTI: string): Promise<vo
   }
   await Sharing.shareAsync(uri, { mimeType, UTI });
 }
+
+// ─── Script exports ───────────────────────────────────────────────────────────
 
 export async function exportScriptAsTxt(script: { title: string; content: string }): Promise<void> {
   console.log('[Backup] exportScriptAsTxt called for:', script.title);
@@ -107,6 +152,96 @@ export async function exportBundle(scripts: { title: string; content: string; la
   await setLastBackupAt(new Date().toISOString());
   console.log('[Backup] Bundle share sheet opened, lastBackupAt updated');
 }
+
+// ─── Package export (script + takes) ─────────────────────────────────────────
+
+/**
+ * Export a script together with selected takes as a single .promptflow-pkg.json
+ * file. Videos are base64-encoded inline.
+ *
+ * Limits:
+ *  - Max 50 takes per export (MAX_TAKES_PER_EXPORT)
+ *  - Max 100 MB total encoded size (MAX_PACKAGE_BYTES)
+ *
+ * TODO: Replace with a proper zip archive once a zip library is available.
+ */
+export async function exportScriptPackage(
+  script: { id: string; title: string; content: string; language?: string },
+  takes: { id: string; uri: string; name?: string; durationMs: number; createdAt: string; orientation?: 'portrait' | 'landscape' }[]
+): Promise<void> {
+  console.log('[Backup] exportScriptPackage called, scriptId:', script.id, 'takes:', takes.length);
+
+  if (takes.length === 0) {
+    throw new Error('NO_TAKES');
+  }
+
+  const capped = takes.slice(0, MAX_TAKES_PER_EXPORT);
+  if (takes.length > MAX_TAKES_PER_EXPORT) {
+    console.warn('[Backup] exportScriptPackage: capped takes to', MAX_TAKES_PER_EXPORT);
+  }
+
+  const backupScript: BackupScript = {
+    title: script.title,
+    content: script.content,
+    language: script.language ?? 'en',
+  };
+
+  const takesWithData: (BackupTake & { data: string })[] = [];
+  let totalBytes = 0;
+
+  for (let i = 0; i < capped.length; i++) {
+    const take = capped[i];
+    console.log('[Backup] Reading take file:', take.uri);
+    let data = '';
+    try {
+      data = await FileSystem.readAsStringAsync(take.uri, { encoding: FileSystem.EncodingType.Base64 });
+    } catch (err) {
+      console.warn('[Backup] Could not read take file, skipping:', take.uri, err);
+      continue;
+    }
+
+    // Approximate byte size of base64 string
+    totalBytes += data.length * 0.75;
+    if (totalBytes > MAX_PACKAGE_BYTES) {
+      console.warn('[Backup] exportScriptPackage: package too large, stopping at take', i);
+      throw new Error('PACKAGE_TOO_LARGE');
+    }
+
+    takesWithData.push({
+      name: take.name,
+      durationMs: take.durationMs,
+      createdAt: take.createdAt,
+      orientation: take.orientation,
+      fileName: `takes/take-${i + 1}.mp4`,
+      data,
+    });
+  }
+
+  if (takesWithData.length === 0) {
+    throw new Error('NO_TAKES');
+  }
+
+  const pkg: PromptFlowPackage = {
+    version: 1,
+    type: 'package',
+    exportedAt: new Date().toISOString(),
+    app: 'PromptFlow',
+    script: backupScript,
+    takes: takesWithData,
+  };
+
+  const dateStr = getTodayDateString();
+  const filename = `${sanitizeFilename(script.title)}-package-${dateStr}.promptflow-pkg.json`;
+  const uri = (FileSystem.cacheDirectory ?? '') + filename;
+
+  console.log('[Backup] Writing package file:', uri);
+  await FileSystem.writeAsStringAsync(uri, JSON.stringify(pkg));
+  console.log('[Backup] Package file written, sharing...');
+  await shareFile(uri, 'application/json', 'public.json');
+  console.log('[Backup] Package share sheet opened');
+}
+
+// ─── Import ───────────────────────────────────────────────────────────────────
 
 export async function parseImportFile(uri: string): Promise<ParsedImport> {
   console.log('[Backup] parseImportFile called for uri:', uri);
@@ -174,6 +309,8 @@ export async function parseImportFile(uri: string): Promise<ParsedImport> {
     type: 'single',
   };
 }
+
+// ─── Last backup timestamp ────────────────────────────────────────────────────
 
 export async function getLastBackupAt(): Promise<string | null> {
   try {

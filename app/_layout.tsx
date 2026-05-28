@@ -90,6 +90,9 @@ function AppNavigator() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="register" options={{ headerShown: false }} />
         <Stack.Screen name="teleprompter/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="teleprompter/review/[takeId]" options={{ headerShown: false }} />
+        <Stack.Screen name="teleprompter/takes/[scriptId]" options={{ headerShown: false }} />
+        <Stack.Screen name="teleprompter/settings" options={{ headerShown: false }} />
         <Stack.Screen name="auth-popup" options={{ headerShown: false }} />
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />

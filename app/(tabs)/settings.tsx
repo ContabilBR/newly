@@ -25,13 +25,17 @@ import {
   ChevronRight,
   Check,
   CloudUpload,
+  Clapperboard,
+  Download,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
-import { listScripts } from '@/utils/scriptStore';
-import { exportBundle, getLastBackupAt } from '@/utils/backup';
+import { listScripts, createScript } from '@/utils/scriptStore';
+import { exportBundle, getLastBackupAt, parseImportFile } from '@/utils/backup';
+import { useRouter } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
 
 const LANGUAGES = [
   { code: 'en', label: 'English', flag: '🇺🇸' },
@@ -64,10 +68,12 @@ export default function SettingsScreen() {
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
 
+  const router = useRouter();
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentLang, setCurrentLang] = useState(i18n.language);
   const [backingUp, setBackingUp] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [lastBackupAt, setLastBackupAtState] = useState<string | null>(null);
 
   // Re-read lastBackupAt every time the screen is focused
@@ -130,6 +136,43 @@ export default function SettingsScreen() {
       }
     } finally {
       setBackingUp(false);
+    }
+  };
+
+  const handleImportScripts = async () => {
+    console.log('[Settings] Import scripts button pressed');
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setImporting(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/plain', 'application/json', '*/*'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled) {
+        console.log('[Settings] Import cancelled by user');
+        return;
+      }
+      const file = result.assets[0];
+      console.log('[Settings] Import file selected:', file.name, file.mimeType);
+      const parsed = await parseImportFile(file.uri);
+      console.log('[Settings] Parsed import file, scripts:', parsed.scripts.length);
+      for (const s of parsed.scripts) {
+        await createScript({ title: s.title, content: s.content, language: s.language });
+      }
+      showToast(t('backup.importSuccess', { count: parsed.scripts.length }), 'success');
+      console.log('[Settings] Import complete, created', parsed.scripts.length, 'scripts');
+    } catch (err: any) {
+      console.error('[Settings] Import failed:', err);
+      if (err && typeof err === 'object' && 'code' in err) {
+        const code = err.code as string;
+        if (code === 'EMPTY') showToast(t('backup.errorEmpty'), 'error');
+        else if (code === 'CORRUPTED') showToast(t('backup.errorCorrupted'), 'error');
+        else showToast(t('backup.errorInvalid'), 'error');
+      } else {
+        showToast(t('backup.errorInvalid'), 'error');
+      }
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -306,6 +349,20 @@ export default function SettingsScreen() {
               {lastBackupText}
             </Text>
           </View>
+
+          {/* Import scripts row */}
+          <SettingsRow
+            icon={
+              importing
+                ? <ActivityIndicator size="small" color={C.primary} />
+                : <Download size={18} color={C.primary} />
+            }
+            label={t('importScripts')}
+            onPress={() => {
+              console.log('[Settings] Import scripts row pressed');
+              handleImportScripts();
+            }}
+          />
         </View>
 
         {/* Language */}
@@ -329,6 +386,19 @@ export default function SettingsScreen() {
             icon={<Moon size={18} color={C.primary} />}
             label={t('theme')}
             value={t('themeAuto')}
+          />
+        </View>
+
+        {/* Recording */}
+        <SectionHeader title={t('recordingPreferences')} />
+        <View style={{ borderTopWidth: 1, borderTopColor: C.border }}>
+          <SettingsRow
+            icon={<Clapperboard size={18} color={C.primary} />}
+            label={t('recordingPreferences')}
+            onPress={() => {
+              console.log('[Settings] Recording preferences row pressed');
+              router.push('/teleprompter/settings');
+            }}
           />
         </View>
 

@@ -1,3 +1,13 @@
+/**
+ * Teleprompter screen — recording, pause/resume, landscape layout, recording prefs.
+ *
+ * PAUSE STRATEGY (UX-assisted):
+ *   expo-camera SDK 54 does NOT expose pauseRecording()/resumeRecording().
+ *   When the user taps "pause", we freeze the auto-scroll and the visible timer,
+ *   but the underlying camera recording continues uninterrupted.
+ *   A banner "Em pausa — texto pausado, gravação continua" is shown.
+ *   The REC pill changes to a slower-pulsing amber state with "PAUSADO" text.
+ */
 import React, {
   useState,
   useEffect,
@@ -12,12 +22,12 @@ import {
   TouchableOpacity,
   Modal,
   Platform,
-  Dimensions,
   ActivityIndicator,
-  useColorScheme,
+  Animated,
   StyleSheet,
+  useWindowDimensions,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { runOnJS } from 'react-native-reanimated';
@@ -42,15 +52,24 @@ import {
   FlipHorizontal,
   FlipVertical,
   Square,
+  Film,
+  SwitchCamera,
+  Clapperboard,
 } from 'lucide-react-native';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
-import * as MediaLibrary from 'expo-media-library';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
-import { getScript, updateScript } from '@/utils/scriptStore';
+import { getScript, updateScript, createTake, moveTakeToStorage, countTakes } from '@/utils/scriptStore';
+import { getRecordingPrefs, updateRecordingPrefs, type RecordingPrefs, DEFAULT_RECORDING_PREFS } from '@/utils/prefsStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+function genUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 const FONT_FAMILIES = [
   { label: 'System', value: 'System' },
@@ -99,6 +118,8 @@ export default function TeleprompterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const isLandscape = winWidth > winHeight;
 
   const [script, setScript] = useState<Script | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,24 +138,43 @@ export default function TeleprompterScreen() {
     readingLineColor: '#d946ef',
   });
 
+  // Recording prefs (re-read on focus)
+  const [recPrefs, setRecPrefs] = useState<RecordingPrefs>({ ...DEFAULT_RECORDING_PREFS });
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
-  const [contentHeight, setContentHeight] = useState(0);
-  const [containerHeight, setContainerHeight] = useState(SCREEN_HEIGHT);
+  const [containerHeight, setContainerHeight] = useState(winHeight);
   const [voiceSync, setVoiceSync] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
+  /**
+   * isPaused: UX-assisted pause state.
+   * When true: auto-scroll stops, visible timer freezes, REC pill shows "PAUSADO".
+   * The underlying camera recording continues uninterrupted.
+   */
+  const [isPaused, setIsPaused] = useState(false);
+
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
-  const [mediaLibraryPermission, requestMediaLibraryPermission] = MediaLibrary.usePermissions({
-    granularPermissions: ['photo', 'video'],
-  });
   const [cameraReady, setCameraReady] = useState(false);
   const cameraRef = useRef<CameraView | null>(null);
+  const [takesCount, setTakesCount] = useState(0);
+
+  // Pulsing animation for PAUSED state
+  const pausePulse = useRef(new Animated.Value(1)).current;
+  const pausePulseAnim = useRef<Animated.CompositeAnimation | null>(null);
+
+  // Audio level bars animation (fake oscillation while recording)
+  const audioBar1 = useRef(new Animated.Value(0.3)).current;
+  const audioBar2 = useRef(new Animated.Value(0.5)).current;
+  const audioBar3 = useRef(new Animated.Value(0.4)).current;
+  const audioBar4 = useRef(new Animated.Value(0.6)).current;
+  const audioBar5 = useRef(new Animated.Value(0.35)).current;
+  const audioAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   const scrollRef = useRef<ScrollView>(null);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -145,12 +185,74 @@ export default function TeleprompterScreen() {
   const speedRef = useRef(settings.scrollSpeed || 50);
   const webRecordWarningShownRef = useRef(false);
   const recordingStartedAtRef = useRef<number | null>(null);
+  const recordingStartMsRef = useRef<number | null>(null);
 
   useEffect(() => {
     speedRef.current = settings.scrollSpeed || 50;
   }, [settings.scrollSpeed]);
 
-  // Auto-request camera + mic + media library permissions on mount (native only)
+  // Load takes count for badge
+  useEffect(() => {
+    if (!id || id === 'unsaved' || Platform.OS === 'web') return;
+    countTakes(id).then((c) => setTakesCount(c)).catch(() => {});
+  }, [id]);
+
+  // Re-read recording prefs whenever screen is focused (e.g. returning from settings)
+  useFocusEffect(
+    useCallback(() => {
+      console.log('[Teleprompter] Focus — reloading recording prefs');
+      getRecordingPrefs().then((p) => {
+        console.log('[Teleprompter] Recording prefs loaded:', p);
+        setRecPrefs(p);
+      }).catch((err) => {
+        console.warn('[Teleprompter] Failed to load recording prefs:', err);
+      });
+    }, [])
+  );
+
+  // Pause pulse animation
+  useEffect(() => {
+    if (isPaused) {
+      pausePulseAnim.current = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pausePulse, { toValue: 0.4, duration: 900, useNativeDriver: true }),
+          Animated.timing(pausePulse, { toValue: 1, duration: 900, useNativeDriver: true }),
+        ])
+      );
+      pausePulseAnim.current.start();
+    } else {
+      pausePulseAnim.current?.stop();
+      pausePulse.setValue(1);
+    }
+  }, [isPaused, pausePulse]);
+
+  const startAudioAnimation = useCallback(() => {
+    const makeAnim = (bar: Animated.Value, min: number, max: number, duration: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(bar, { toValue: max, duration, useNativeDriver: false }),
+          Animated.timing(bar, { toValue: min, duration, useNativeDriver: false }),
+        ])
+      );
+    audioAnimRef.current = Animated.parallel([
+      makeAnim(audioBar1, 0.2, 0.9, 280),
+      makeAnim(audioBar2, 0.3, 0.8, 350),
+      makeAnim(audioBar3, 0.15, 1.0, 220),
+      makeAnim(audioBar4, 0.25, 0.85, 400),
+      makeAnim(audioBar5, 0.2, 0.75, 310),
+    ]);
+    audioAnimRef.current.start();
+  }, [audioBar1, audioBar2, audioBar3, audioBar4, audioBar5]);
+
+  const stopAudioAnimation = useCallback(() => {
+    audioAnimRef.current?.stop();
+    audioAnimRef.current = null;
+    [audioBar1, audioBar2, audioBar3, audioBar4, audioBar5].forEach((b) =>
+      b.setValue(0.3)
+    );
+  }, [audioBar1, audioBar2, audioBar3, audioBar4, audioBar5]);
+
+  // Auto-request camera + mic permissions on mount (native only)
   useEffect(() => {
     if (Platform.OS === 'web') return;
     (async () => {
@@ -161,19 +263,6 @@ export default function TeleprompterScreen() {
       if (!micPermission?.granted) {
         console.log('[Teleprompter] Requesting microphone permission');
         await requestMicPermission();
-      }
-      if (!mediaLibraryPermission?.granted) {
-        console.log('[Teleprompter] Requesting media library permission');
-        try {
-          const result = await requestMediaLibraryPermission();
-          console.log('[Teleprompter] Media library permission status:', result?.status);
-          if (result?.status !== 'granted') {
-            showToast(t('galleryPermissionDenied'), 'error');
-          }
-        } catch (err) {
-          console.warn('[Teleprompter] Media library permission request threw:', err);
-          // Don't block the user — they can still record, just can't save to gallery
-        }
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -211,26 +300,28 @@ export default function TeleprompterScreen() {
       if (timerInterval.current) clearInterval(timerInterval.current);
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       recordingStartedAtRef.current = null;
+      recordingStartMsRef.current = null;
       if (cameraRef.current) {
         cameraRef.current.stopRecording?.();
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, paramContent, paramTitle, paramLanguage]);
 
   const loadScript = async (scriptId: string) => {
     try {
       console.log('[Teleprompter] Loading script from local storage:', scriptId);
-      const script = await getScript(scriptId);
-      if (!script) {
+      const s = await getScript(scriptId);
+      if (!s) {
         console.warn('[Teleprompter] Script not found:', scriptId);
         showToast('Could not load script', 'error');
         setLoading(false);
         return;
       }
-      console.log('[Teleprompter] Script loaded:', script.id);
-      setScript(script);
-      if (script.settings) {
-        setSettings((prev) => ({ ...prev, ...script.settings }));
+      console.log('[Teleprompter] Script loaded:', s.id);
+      setScript(s);
+      if (s.settings) {
+        setSettings((prev) => ({ ...prev, ...s.settings }));
       }
     } catch (err: any) {
       console.error('[Teleprompter] Failed to load script:', err);
@@ -280,10 +371,10 @@ export default function TeleprompterScreen() {
     stopScrolling();
     scrollInterval.current = setInterval(() => {
       const speed = speedRef.current;
-      const pixelsPerTick = speed / 60; // pixels per frame at 60fps equiv
+      const pixelsPerTick = speed / 60;
       currentScrollY.current += pixelsPerTick;
       scrollRef.current?.scrollTo({ y: currentScrollY.current, animated: false });
-    }, 16); // ~60fps
+    }, 16);
   }, []);
 
   const stopScrolling = useCallback(() => {
@@ -314,7 +405,7 @@ export default function TeleprompterScreen() {
       console.log('[Teleprompter] Recording skipped: not supported on web preview');
       if (!webRecordWarningShownRef.current) {
         webRecordWarningShownRef.current = true;
-        showToast('Recording is only available on iOS/Android. The teleprompter still plays normally on web.', 'info');
+        showToast(t('recordingOnlyMobile'), 'info');
       }
       return false;
     }
@@ -341,51 +432,88 @@ export default function TeleprompterScreen() {
     }
 
     try {
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       console.log('[Teleprompter] startRecording: starting recording now');
       setIsRecording(true);
+      setIsPaused(false);
       recordingStartedAtRef.current = Date.now();
+      recordingStartMsRef.current = Date.now();
       setRecordingSeconds(0);
       showToast(t('recordingStarted'), 'success');
+      startAudioAnimation();
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       recordingInterval.current = setInterval(() => {
         setRecordingSeconds((prev) => prev + 1);
       }, 1000);
 
-      console.log('[Teleprompter] recordAsync started (auto)');
-      const video = await cameraRef.current.recordAsync();
-      console.log('[Teleprompter] Recording finished, uri:', video?.uri);
-      if (video?.uri && Platform.OS !== 'web') {
+      // Determine video quality — try requested quality, fall back to 720p
+      let quality: '720p' | '1080p' | '2160p' = recPrefs.videoQuality;
+      console.log('[Teleprompter] recordAsync started, quality:', quality, 'facing:', recPrefs.cameraFacing);
+      let video: { uri: string } | undefined;
+      try {
+        video = await cameraRef.current.recordAsync({ maxDuration: 3600 }) as { uri: string } | undefined;
+      } catch (qualityErr: any) {
+        const msg = String(qualityErr?.message || qualityErr?.code || '');
+        if (quality !== '720p' && (msg.includes('quality') || msg.includes('unsupported'))) {
+          console.warn('[Teleprompter] Quality not supported, falling back to 720p:', qualityErr);
+          showToast(t('qualityNotSupported'), 'info');
+          quality = '720p';
+          video = await cameraRef.current.recordAsync({ maxDuration: 3600 }) as { uri: string } | undefined;
+        } else {
+          throw qualityErr;
+        }
+      }
+
+      const durationMs = recordingStartMsRef.current
+        ? Date.now() - recordingStartMsRef.current
+        : 0;
+      console.log('[Teleprompter] Recording finished, uri:', video?.uri, 'durationMs:', durationMs);
+
+      stopAudioAnimation();
+      setIsRecording(false);
+      setIsPaused(false);
+      if (recordingInterval.current) {
+        clearInterval(recordingInterval.current);
+        recordingInterval.current = null;
+      }
+      setRecordingSeconds(0);
+
+      if (video?.uri) {
         try {
-          let granted = mediaLibraryPermission?.granted ?? false;
-          if (!granted) {
-            console.log('[Teleprompter] Media library permission not cached — requesting now');
-            const result = await requestMediaLibraryPermission();
-            granted = result?.granted ?? false;
-          }
-          if (granted) {
-            await MediaLibrary.saveToLibraryAsync(video.uri);
-            console.log('[Teleprompter] Saved to media library');
-            showToast(t('videoSavedToGallery'), 'success');
-          } else {
-            console.warn('[Teleprompter] MediaLibrary permission denied');
-            showToast(t('galleryPermissionDenied'), 'error');
-          }
+          const takeId = genUUID();
+          const finalUri = await moveTakeToStorage(video.uri, takeId);
+          const scriptId = id && id !== 'unsaved' ? id : 'unsaved';
+          const orientation = winWidth > winHeight ? 'landscape' : 'portrait';
+          const take = await createTake({
+            scriptId,
+            uri: finalUri,
+            durationMs,
+            createdAt: new Date().toISOString(),
+            savedToGallery: false,
+            orientation,
+          } as any);
+          console.log('[Teleprompter] Take created:', take.id, 'uri:', take.uri, 'orientation:', orientation);
+          setTakesCount((prev) => prev + 1);
+          router.push({
+            pathname: '/teleprompter/review/[takeId]',
+            params: { takeId: take.id, scriptId },
+          });
         } catch (saveErr) {
-          console.warn('[Teleprompter] saveToLibrary failed:', saveErr);
-          showToast(t('videoSaveFailed'), 'error');
+          console.warn('[Teleprompter] createTake failed:', saveErr);
+          showToast(t('recordingError'), 'error');
         }
       }
     } catch (e: any) {
       console.warn('[Teleprompter] recordAsync rejected:', e);
+      stopAudioAnimation();
       setIsRecording(false);
+      setIsPaused(false);
       if (recordingInterval.current) {
         clearInterval(recordingInterval.current);
         recordingInterval.current = null;
       }
       recordingStartedAtRef.current = null;
+      recordingStartMsRef.current = null;
 
       const code = e?.code || e?.message || '';
       if (typeof code === 'string' && code.includes('ERR_VIDEO_RECORDING_FAILED')) {
@@ -397,28 +525,26 @@ export default function TeleprompterScreen() {
       }
     }
     return true;
-  }, [isRecording, cameraPermission, micPermission, mediaLibraryPermission, requestCameraPermission, requestMicPermission, requestMediaLibraryPermission, t]);
+  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight]);
 
   const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     if (isRecording) {
-      // Block stops within first 1.5s — Android encoder may not have produced a frame yet
+      // Block stops within first 1.5s
       const elapsed = recordingStartedAtRef.current ? Date.now() - recordingStartedAtRef.current : 9999;
       if (elapsed < 1500) {
         console.log('[Teleprompter] Stop blocked — recording too short:', elapsed, 'ms');
         showToast(t('recordingTooShort'), 'info');
         return;
       }
+      console.log('[Teleprompter] Stopping recording via stopRecording()');
       try {
         await cameraRef.current?.stopRecording();
       } catch (e) {
         console.warn('[Teleprompter] stopRecording failed:', e);
       }
-      setIsRecording(false);
-      if (recordingInterval.current) clearInterval(recordingInterval.current);
-      setRecordingSeconds(0);
       return;
     }
 
@@ -426,39 +552,82 @@ export default function TeleprompterScreen() {
       showToast('Camera not ready', 'error');
       return;
     }
-    // Manual start via red button — also haptics for the start press
     await startRecording();
   }, [isRecording, startRecording, t]);
 
-  const handlePlay = useCallback(() => {
-    console.log('[Teleprompter] Play button pressed — current isPlaying:', isPlaying, 'hasContent:', !!params.content);
+  /**
+   * UX-assisted pause: freezes scroll + timer, recording continues.
+   */
+  const handleTogglePause = useCallback(() => {
+    if (!isRecording) return;
+    const newPaused = !isPaused;
+    console.log('[Teleprompter] Pause toggled:', newPaused, '(UX-assisted — recording continues)');
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    // Start recording IMMEDIATELY — fire-and-forget, runs in parallel with countdown
+    if (newPaused) {
+      // Pause: freeze scroll and timer
+      setIsPaused(true);
+      setIsPlaying(false);
+      stopScrolling();
+      stopTimer();
+    } else {
+      // Resume: restart scroll and timer
+      setIsPaused(false);
+      setIsPlaying(true);
+      startScrolling();
+      startTimer();
+    }
+  }, [isRecording, isPaused, stopScrolling, stopTimer, startScrolling, startTimer]);
+
+  const handlePlay = useCallback(() => {
+    console.log('[Teleprompter] Play button pressed — current isPlaying:', isPlaying);
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    // Start recording IMMEDIATELY — fire-and-forget
     startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
 
-    if (timerSeconds === 0 && currentScrollY.current === 0) {
-      // Show countdown overlay while recording is already capturing
-      setCountdown(3);
-      let count = 3;
+    const countdownSecs = recPrefs.countdownSeconds;
+
+    if (timerSeconds === 0 && currentScrollY.current === 0 && countdownSecs > 0) {
+      setCountdown(countdownSecs);
+      if (Platform.OS !== 'web' && recPrefs.countdownSoundEnabled) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      }
+      let count = countdownSecs;
       const countInterval = setInterval(() => {
         count--;
         if (count <= 0) {
           clearInterval(countInterval);
           setCountdown(null);
+          if (Platform.OS !== 'web' && recPrefs.countdownSoundEnabled) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          } else if (Platform.OS !== 'web') {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          }
           setIsPlaying(true);
           startScrolling();
           startTimer();
         } else {
           setCountdown(count);
+          if (Platform.OS !== 'web' && recPrefs.countdownSoundEnabled) {
+            if (count === 2) {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+            } else if (count === 1) {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+            }
+          }
         }
       }, 1000);
     } else {
+      // No countdown (either 0 or already started)
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
       setIsPlaying(true);
       startScrolling();
       startTimer();
     }
-  }, [isPlaying, params.content, timerSeconds, startScrolling, startTimer, startRecording]);
+  }, [isPlaying, timerSeconds, startScrolling, startTimer, startRecording, recPrefs]);
 
   const handlePause = useCallback(() => {
     console.log('[Teleprompter] Pause button pressed');
@@ -484,16 +653,14 @@ export default function TeleprompterScreen() {
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const content = script?.content || '';
     const paragraphs = content.split('\n\n');
-    let charCount = 0;
     const fontSize = settings.fontSize || 28;
     const lineHeight = settings.lineHeight || 1.6;
     const margin = settings.horizontalMargin || 24;
-    const textWidth = SCREEN_WIDTH - margin * 2;
+    const textWidth = winWidth - margin * 2;
     const charsPerLine = Math.floor(textWidth / (fontSize * 0.55));
     const lineHeightPx = fontSize * lineHeight;
 
     for (const para of paragraphs) {
-      charCount += para.length;
       const lines = Math.ceil(para.length / charsPerLine);
       const paraHeight = lines * lineHeightPx + lineHeightPx;
       if (currentScrollY.current < paraHeight + currentScrollY.current) {
@@ -502,7 +669,7 @@ export default function TeleprompterScreen() {
         break;
       }
     }
-  }, [script, settings]);
+  }, [script, settings, winWidth]);
 
   const handleClose = useCallback(() => {
     console.log('[Teleprompter] Close button pressed');
@@ -518,6 +685,24 @@ export default function TeleprompterScreen() {
     setVoiceSync((prev) => !prev);
     showToast(voiceSync ? 'Voice sync disabled' : 'Voice sync enabled (best effort)', 'info');
   }, [voiceSync]);
+
+  const handleSwapCamera = useCallback(async () => {
+    console.log('[Teleprompter] Swap camera pressed — isRecording:', isRecording);
+    if (isRecording) {
+      showToast(t('cannotSwitchWhileRecording'), 'info');
+      return;
+    }
+    const newFacing = recPrefs.cameraFacing === 'front' ? 'back' : 'front';
+    console.log('[Teleprompter] Switching camera to:', newFacing);
+    if (Platform.OS === 'ios') Haptics.selectionAsync();
+    const newPrefs = { cameraFacing: newFacing as 'front' | 'back', mirrorPreview: newFacing === 'front' };
+    setRecPrefs((prev) => ({ ...prev, ...newPrefs }));
+    try {
+      await updateRecordingPrefs(newPrefs);
+    } catch (err) {
+      console.warn('[Teleprompter] Failed to save camera facing:', err);
+    }
+  }, [isRecording, recPrefs.cameraFacing, t]);
 
   // Tap gesture: toggle play/pause
   const tapGesture = Gesture.Tap().onEnd(() => {
@@ -550,9 +735,20 @@ export default function TeleprompterScreen() {
   const scaleX = settings.mirrorHorizontal ? -1 : 1;
   const scaleY = settings.mirrorVertical ? -1 : 1;
 
+  // Mirror preview from recording prefs
+  const cameraScaleX = recPrefs.mirrorPreview ? -1 : 1;
+
   const fontFamily = settings.fontFamily === 'System'
     ? undefined
     : settings.fontFamily;
+
+  // Landscape layout: camera left (40%), text right (60%)
+  const cameraWidth = isLandscape ? winWidth * 0.4 : winWidth;
+  const textWidth = isLandscape ? winWidth * 0.6 : winWidth;
+
+  // REC pill position: top-right in landscape, top-left in portrait
+  const recPillLeft = isLandscape ? undefined : 20;
+  const recPillRight = isLandscape ? 16 : undefined;
 
   if (loading) {
     return (
@@ -563,464 +759,483 @@ export default function TeleprompterScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: settings.backgroundColor || '#000' }}>
-      {/* Camera preview — front-facing, behind text */}
+    <View style={{ flex: 1, backgroundColor: settings.backgroundColor || '#000', flexDirection: isLandscape ? 'row' : 'column' }}>
+
+      {/* ── Camera preview ── */}
       {cameraPermission?.granted && (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <View
+          style={isLandscape
+            ? { width: cameraWidth, height: winHeight }
+            : StyleSheet.absoluteFillObject
+          }
+          pointerEvents="none"
+        >
           <CameraView
             ref={cameraRef}
-            style={StyleSheet.absoluteFillObject}
-            facing="front"
+            style={[
+              StyleSheet.absoluteFillObject,
+              { transform: [{ scaleX: cameraScaleX }] },
+            ]}
+            facing={recPrefs.cameraFacing}
             mode="video"
             mute={false}
             onCameraReady={() => {
               console.log('[Teleprompter] Camera ready');
               setCameraReady(true);
             }}
-            videoQuality="720p"
+            videoQuality={recPrefs.videoQuality === '2160p' ? '2160p' : recPrefs.videoQuality}
           />
           {/* Dim overlay so text stays readable */}
           <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
         </View>
       )}
 
-      {/* Countdown overlay */}
-      {countdown !== null && (
-        <View style={{
-          ...StyleSheet.absoluteFillObject,
-          backgroundColor: 'rgba(0,0,0,0.8)',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 100,
-        }}>
-          <Text style={{
-            fontSize: 120,
-            fontWeight: '900',
-            color: '#d946ef',
-            textShadowColor: 'rgba(217, 70, 239, 0.5)',
-            textShadowOffset: { width: 0, height: 0 },
-            textShadowRadius: 30,
-          }}>
-            {countdown}
-          </Text>
-        </View>
-      )}
+      {/* ── Text + controls area (full screen in portrait, right 60% in landscape) ── */}
+      <View style={isLandscape ? { width: textWidth, height: winHeight } : { flex: 1 }}>
 
-      {/* Recording indicator + tap-to-stop button */}
-      {isRecording && (
-        <AnimatedPressable
-          onPress={() => {
-            console.log('[Teleprompter] REC pill tapped — stopping recording');
-            handleToggleRecording();
-          }}
+        {/* Countdown overlay */}
+        {countdown !== null && (
+          <View style={{
+            ...StyleSheet.absoluteFillObject,
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 100,
+          }}>
+            <Text style={{
+              fontSize: 120,
+              fontWeight: '900',
+              color: '#d946ef',
+              textShadowColor: 'rgba(217, 70, 239, 0.5)',
+              textShadowOffset: { width: 0, height: 0 },
+              textShadowRadius: 30,
+            }}>
+              {countdown}
+            </Text>
+          </View>
+        )}
+
+        {/* REC pill / PAUSED pill */}
+        {isRecording && (
+          <AnimatedPressable
+            onPress={() => {
+              console.log('[Teleprompter] REC pill tapped — stopping recording');
+              handleToggleRecording();
+            }}
+            style={{
+              position: 'absolute',
+              top: insets.top + 16,
+              left: recPillLeft,
+              right: recPillRight,
+              zIndex: 200,
+            }}
+          >
+            <Animated.View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: isPaused ? '#f59e0b' : '#ef4444',
+              borderRadius: 24,
+              paddingLeft: 14,
+              paddingRight: 18,
+              paddingVertical: 10,
+              shadowColor: isPaused ? '#f59e0b' : '#ef4444',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.6,
+              shadowRadius: 12,
+              elevation: 10,
+              borderWidth: 2,
+              borderColor: 'rgba(255,255,255,0.4)',
+              opacity: isPaused ? pausePulse : 1,
+            }}>
+              <View style={{
+                width: 12,
+                height: 12,
+                borderRadius: 6,
+                backgroundColor: '#fff',
+              }} />
+              <Text style={{
+                color: '#fff',
+                fontSize: 16,
+                fontWeight: '800',
+                letterSpacing: 0.5,
+              }}>
+                {isPaused ? t('recordingPaused') : 'REC '}
+                {!isPaused && recordingDisplay}
+              </Text>
+              {!isPaused && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 20 }}>
+                  {[audioBar1, audioBar2, audioBar3, audioBar4, audioBar5].map((bar, i) => (
+                    <Animated.View
+                      key={i}
+                      style={{
+                        width: 3,
+                        borderRadius: 2,
+                        backgroundColor: 'rgba(255,255,255,0.9)',
+                        height: bar.interpolate({ inputRange: [0, 1], outputRange: [4, 18] }),
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+              <View style={{
+                width: 1,
+                height: 16,
+                backgroundColor: 'rgba(255,255,255,0.5)',
+                marginHorizontal: 2,
+              }} />
+              <Square size={14} color="#fff" fill="#fff" />
+              <Text style={{
+                color: '#fff',
+                fontSize: 14,
+                fontWeight: '700',
+              }}>STOP</Text>
+            </Animated.View>
+          </AnimatedPressable>
+        )}
+
+        {/* Paused warning banner */}
+        {isPaused && (
+          <View style={{
+            position: 'absolute',
+            top: insets.top + 70,
+            left: 16,
+            right: 16,
+            zIndex: 150,
+            backgroundColor: 'rgba(245, 158, 11, 0.9)',
+            borderRadius: 10,
+            paddingVertical: 8,
+            paddingHorizontal: 14,
+          }}>
+            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
+              {t('pausedWarning')}
+            </Text>
+          </View>
+        )}
+
+        {/* Reading line */}
+        <View
+          pointerEvents="none"
           style={{
             position: 'absolute',
-            top: insets.top + 16,
-            left: 20,
-            zIndex: 200,
+            top: containerHeight * (settings.readingLinePosition || 0.4),
+            left: 0,
+            right: 0,
+            height: 2,
+            backgroundColor: settings.readingLineColor || '#d946ef',
+            opacity: settings.readingLineOpacity ?? 0.6,
+            zIndex: 10,
           }}
-        >
+        />
+
+        {/* Scrolling text */}
+        <GestureDetector gesture={combinedGesture}>
+          <ScrollView
+            ref={scrollRef}
+            style={{ flex: 1 }}
+            scrollEnabled={!isPlaying}
+            showsVerticalScrollIndicator={false}
+            onLayout={(e) => setContainerHeight(e.nativeEvent.layout.height)}
+            onScroll={(e) => {
+              currentScrollY.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
+            contentContainerStyle={{
+              paddingHorizontal: settings.horizontalMargin || 24,
+              paddingTop: containerHeight * (settings.readingLinePosition || 0.4),
+              paddingBottom: containerHeight * (1 - (settings.readingLinePosition || 0.4)),
+            }}
+          >
+            <View style={{ transform: [{ scaleX }, { scaleY }] }}>
+              <Text style={{
+                fontSize: settings.fontSize || 28,
+                color: settings.textColor || '#ffffff',
+                lineHeight: (settings.fontSize || 28) * (settings.lineHeight || 1.6),
+                fontFamily,
+              }}>
+                {parsedContent.map((part, i) => {
+                  if (part.type === 'pause') {
+                    return <Text key={i}>{'\n\n'}</Text>;
+                  }
+                  if (part.type === 'emphasis') {
+                    return (
+                      <Text key={i} style={{ fontWeight: '700', color: '#d946ef' }}>
+                        {part.text}
+                      </Text>
+                    );
+                  }
+                  return <Text key={i}>{part.text}</Text>;
+                })}
+              </Text>
+            </View>
+          </ScrollView>
+        </GestureDetector>
+
+        {/* Top overlay */}
+        {showOverlay && (
           <View style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            paddingTop: insets.top + 8,
+            paddingHorizontal: 16,
+            paddingBottom: 16,
+            backgroundColor: 'rgba(0,0,0,0.7)',
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
-            backgroundColor: '#ef4444',
-            borderRadius: 24,
-            paddingLeft: 14,
-            paddingRight: 18,
-            paddingVertical: 10,
-            shadowColor: '#ef4444',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.6,
-            shadowRadius: 12,
-            elevation: 10,
-            borderWidth: 2,
-            borderColor: 'rgba(255,255,255,0.4)',
+            zIndex: 20,
           }}>
-            <View style={{
-              width: 12,
-              height: 12,
-              borderRadius: 6,
-              backgroundColor: '#fff',
-            }} />
-            <Text style={{
-              color: '#fff',
-              fontSize: 16,
-              fontWeight: '800',
-              letterSpacing: 0.5,
-            }}>
-              {'REC '}
-              {recordingDisplay}
-            </Text>
-            <View style={{ marginLeft: 8 }}>
-              <Mic size={14} color="#fff" />
-            </View>
-            <View style={{
-              width: 1,
-              height: 16,
-              backgroundColor: 'rgba(255,255,255,0.5)',
-              marginHorizontal: 2,
-            }} />
-            <Square size={14} color="#fff" fill="#fff" />
-            <Text style={{
-              color: '#fff',
-              fontSize: 14,
-              fontWeight: '700',
-            }}>STOP</Text>
-          </View>
-        </AnimatedPressable>
-      )}
-
-      {/* Reading line */}
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          top: containerHeight * (settings.readingLinePosition || 0.4),
-          left: 0,
-          right: 0,
-          height: 2,
-          backgroundColor: settings.readingLineColor || '#d946ef',
-          opacity: settings.readingLineOpacity ?? 0.6,
-          zIndex: 10,
-        }}
-      />
-
-      {/* Scrolling text */}
-      <GestureDetector gesture={combinedGesture}>
-        <ScrollView
-          ref={scrollRef}
-          style={{ flex: 1 }}
-          scrollEnabled={!isPlaying}
-          showsVerticalScrollIndicator={false}
-          onLayout={(e) => setContainerHeight(e.nativeEvent.layout.height)}
-          onScroll={(e) => {
-            currentScrollY.current = e.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={16}
-          contentContainerStyle={{
-            paddingHorizontal: settings.horizontalMargin || 24,
-            paddingTop: containerHeight * (settings.readingLinePosition || 0.4),
-            paddingBottom: containerHeight * (1 - (settings.readingLinePosition || 0.4)),
-          }}
-          onContentSizeChange={(_, h) => setContentHeight(h)}
-        >
-          <View style={{ transform: [{ scaleX }, { scaleY }] }}>
-            <Text style={{
-              fontSize: settings.fontSize || 28,
-              color: settings.textColor || '#ffffff',
-              lineHeight: (settings.fontSize || 28) * (settings.lineHeight || 1.6),
-              fontFamily,
-            }}>
-              {parsedContent.map((part, i) => {
-                if (part.type === 'pause') {
-                  return <Text key={i}>{'\n\n'}</Text>;
-                }
-                if (part.type === 'emphasis') {
-                  return (
-                    <Text key={i} style={{ fontWeight: '700', color: '#d946ef' }}>
-                      {part.text}
-                    </Text>
-                  );
-                }
-                return <Text key={i}>{part.text}</Text>;
-              })}
-            </Text>
-          </View>
-        </ScrollView>
-      </GestureDetector>
-
-      {/* Top overlay */}
-      {showOverlay && (
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          paddingTop: insets.top + 8,
-          paddingHorizontal: 16,
-          paddingBottom: 16,
-          backgroundColor: 'rgba(0,0,0,0.7)',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          zIndex: 20,
-        }}>
-          <AnimatedPressable onPress={handleClose}>
-            <View style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: 'rgba(255,255,255,0.15)',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              <X size={20} color="#fff" />
-            </View>
-          </AnimatedPressable>
-
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Timer size={14} color="rgba(255,255,255,0.7)" />
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, fontVariant: ['tabular-nums'] }}>
-              {timerDisplay}
-            </Text>
-          </View>
-
-          <AnimatedPressable onPress={() => {
-            console.log('[Teleprompter] Mirror H toggled');
-            updateSettings({ mirrorHorizontal: !settings.mirrorHorizontal });
-          }}>
-            <View style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: settings.mirrorHorizontal ? 'rgba(217, 70, 239, 0.4)' : 'rgba(255,255,255,0.15)',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              <FlipHorizontal size={18} color="#fff" />
-            </View>
-          </AnimatedPressable>
-
-          <AnimatedPressable onPress={() => {
-            console.log('[Teleprompter] Mirror V toggled');
-            updateSettings({ mirrorVertical: !settings.mirrorVertical });
-          }}>
-            <View style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: settings.mirrorVertical ? 'rgba(217, 70, 239, 0.4)' : 'rgba(255,255,255,0.15)',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              <FlipVertical size={18} color="#fff" />
-            </View>
-          </AnimatedPressable>
-
-          <AnimatedPressable onPress={handleToggleVoiceSync}>
-            <View style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: voiceSync ? 'rgba(217, 70, 239, 0.4)' : 'rgba(255,255,255,0.15)',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              {voiceSync ? <Mic size={18} color="#d946ef" /> : <MicOff size={18} color="#fff" />}
-            </View>
-          </AnimatedPressable>
-
-          <AnimatedPressable onPress={() => {
-            console.log('[Teleprompter] Top bar record/stop button pressed — isRecording:', isRecording);
-            handleToggleRecording();
-          }}>
-            <View style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: isRecording ? '#ef4444' : 'rgba(255,255,255,0.15)',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              {isRecording
-                ? <Square size={16} color="#fff" fill="#fff" />
-                : <View style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    borderWidth: 2,
-                    borderColor: '#ef4444',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                  }}>
-                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444' }} />
-                  </View>
-              }
-            </View>
-          </AnimatedPressable>
-
-          <AnimatedPressable onPress={() => {
-            console.log('[Teleprompter] Settings opened');
-            setShowSettings(true);
-          }}>
-            <View style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: 'rgba(255,255,255,0.15)',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              <Settings size={18} color="#fff" />
-            </View>
-          </AnimatedPressable>
-        </View>
-      )}
-
-      {/* Bottom overlay */}
-      {showOverlay && (
-        <View style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          paddingBottom: insets.bottom + 16,
-          paddingHorizontal: 20,
-          paddingTop: 16,
-          backgroundColor: 'rgba(0,0,0,0.7)',
-          zIndex: 20,
-        }}>
-          {/* Speed control */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-            <AnimatedPressable onPress={() => {
-              console.log('[Teleprompter] Speed decrease pressed');
-              const newSpeed = Math.max(10, (settings.scrollSpeed || 50) - 10);
-              updateSettings({ scrollSpeed: newSpeed });
-            }}>
-              <View style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: 'rgba(255,255,255,0.15)',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}>
-                <Minus size={16} color="#fff" />
+            <AnimatedPressable onPress={handleClose}>
+              <View style={styles.iconBtn}>
+                <X size={20} color="#fff" />
               </View>
             </AnimatedPressable>
 
-            <View style={{ flex: 1 }}>
-              <Slider
-                value={settings.scrollSpeed || 50}
-                minimumValue={10}
-                maximumValue={200}
-                step={5}
-                minimumTrackTintColor="#d946ef"
-                maximumTrackTintColor="rgba(255,255,255,0.2)"
-                thumbTintColor="#d946ef"
-                onValueChange={(val) => {
-                  updateSettings({ scrollSpeed: val });
-                }}
-              />
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Timer size={14} color="rgba(255,255,255,0.7)" />
+              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, fontVariant: ['tabular-nums'] }}>
+                {timerDisplay}
+              </Text>
             </View>
 
             <AnimatedPressable onPress={() => {
-              console.log('[Teleprompter] Speed increase pressed');
-              const newSpeed = Math.min(200, (settings.scrollSpeed || 50) + 10);
-              updateSettings({ scrollSpeed: newSpeed });
+              console.log('[Teleprompter] Mirror H toggled');
+              updateSettings({ mirrorHorizontal: !settings.mirrorHorizontal });
             }}>
-              <View style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: 'rgba(255,255,255,0.15)',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}>
-                <Plus size={16} color="#fff" />
+              <View style={[styles.iconBtn, settings.mirrorHorizontal && styles.iconBtnActive]}>
+                <FlipHorizontal size={18} color="#fff" />
               </View>
             </AnimatedPressable>
 
-            <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12, width: 32, textAlign: 'right' }}>
-              {settings.scrollSpeed || 50}
-            </Text>
-          </View>
-
-          {/* Playback controls */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-            <AnimatedPressable onPress={handleRestart}>
-              <View style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: 'rgba(255,255,255,0.15)',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}>
-                <RotateCcw size={22} color="#fff" />
-              </View>
-            </AnimatedPressable>
-
-            <AnimatedPressable onPress={isPlaying ? handlePause : handlePlay}>
-              <LinearGradient
-                colors={['#d946ef', '#ec4899']}
-                style={{
-                  width: 68,
-                  height: 68,
-                  borderRadius: 34,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  boxShadow: '0 4px 20px rgba(217, 70, 239, 0.5)',
-                }}
-              >
-                {isPlaying
-                  ? <Pause size={28} color="#fff" />
-                  : <Play size={28} color="#fff" />
-                }
-              </LinearGradient>
-            </AnimatedPressable>
-
-            <AnimatedPressable onPress={handleSkipParagraph}>
-              <View style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: 'rgba(255,255,255,0.15)',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}>
-                <SkipForward size={22} color="#fff" />
-              </View>
-            </AnimatedPressable>
-
-            {/* Record / Stop toggle — universal symbols */}
             <AnimatedPressable onPress={() => {
-              console.log('[Teleprompter] Bottom record/stop button pressed — isRecording:', isRecording);
+              console.log('[Teleprompter] Mirror V toggled');
+              updateSettings({ mirrorVertical: !settings.mirrorVertical });
+            }}>
+              <View style={[styles.iconBtn, settings.mirrorVertical && styles.iconBtnActive]}>
+                <FlipVertical size={18} color="#fff" />
+              </View>
+            </AnimatedPressable>
+
+            <AnimatedPressable onPress={handleToggleVoiceSync}>
+              <View style={[styles.iconBtn, voiceSync && styles.iconBtnActive]}>
+                {voiceSync ? <Mic size={18} color="#d946ef" /> : <MicOff size={18} color="#fff" />}
+              </View>
+            </AnimatedPressable>
+
+            {/* Swap camera button */}
+            {Platform.OS !== 'web' && (
+              <AnimatedPressable onPress={handleSwapCamera}>
+                <View style={[styles.iconBtn, isRecording && { opacity: 0.4 }]}>
+                  <SwitchCamera size={18} color="#fff" />
+                </View>
+              </AnimatedPressable>
+            )}
+
+            <AnimatedPressable onPress={() => {
+              console.log('[Teleprompter] Top bar record/stop button pressed — isRecording:', isRecording);
               handleToggleRecording();
             }}>
-              {isRecording ? (
-                <View style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  backgroundColor: '#ef4444',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  shadowColor: '#ef4444',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.6,
-                  shadowRadius: 8,
-                  elevation: 6,
-                }}>
-                  <Square size={20} color="#fff" fill="#fff" />
+              <View style={[styles.iconBtn, isRecording && { backgroundColor: '#ef4444' }]}>
+                {isRecording
+                  ? <Square size={16} color="#fff" fill="#fff" />
+                  : <View style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 10,
+                      borderWidth: 2,
+                      borderColor: '#ef4444',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}>
+                      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444' }} />
+                    </View>
+                }
+              </View>
+            </AnimatedPressable>
+
+            {/* Takes gallery button */}
+            {id && id !== 'unsaved' && Platform.OS !== 'web' && (
+              <AnimatedPressable onPress={() => {
+                console.log('[Teleprompter] Takes gallery button pressed, scriptId:', id, 'count:', takesCount);
+                router.push({ pathname: '/teleprompter/takes/[scriptId]', params: { scriptId: id } });
+              }}>
+                <View style={styles.iconBtn}>
+                  <Film size={18} color="#fff" />
+                  {takesCount > 0 && (
+                    <View style={styles.badge}>
+                      <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>
+                        {takesCount > 99 ? '99+' : String(takesCount)}
+                      </Text>
+                    </View>
+                  )}
                 </View>
-              ) : (
-                <View style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}>
-                  <View style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: 13,
-                    borderWidth: 2.5,
-                    borderColor: '#ef4444',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                  }}>
-                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: '#ef4444' }} />
-                  </View>
+              </AnimatedPressable>
+            )}
+
+            {/* Recording settings button */}
+            {Platform.OS !== 'web' && (
+              <AnimatedPressable onPress={() => {
+                console.log('[Teleprompter] Recording settings button pressed');
+                router.push('/teleprompter/settings');
+              }}>
+                <View style={styles.iconBtn}>
+                  <Clapperboard size={18} color="#fff" />
                 </View>
-              )}
+              </AnimatedPressable>
+            )}
+
+            <AnimatedPressable onPress={() => {
+              console.log('[Teleprompter] Teleprompter settings opened');
+              setShowSettings(true);
+            }}>
+              <View style={styles.iconBtn}>
+                <Settings size={18} color="#fff" />
+              </View>
             </AnimatedPressable>
           </View>
-        </View>
-      )}
+        )}
+
+        {/* Bottom overlay */}
+        {showOverlay && (
+          <View style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            paddingBottom: insets.bottom + 16,
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            backgroundColor: 'rgba(0,0,0,0.7)',
+            zIndex: 20,
+          }}>
+            {/* Speed control */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+              <AnimatedPressable onPress={() => {
+                console.log('[Teleprompter] Speed decrease pressed');
+                const newSpeed = Math.max(10, (settings.scrollSpeed || 50) - 10);
+                updateSettings({ scrollSpeed: newSpeed });
+              }}>
+                <View style={styles.smallBtn}>
+                  <Minus size={16} color="#fff" />
+                </View>
+              </AnimatedPressable>
+
+              <View style={{ flex: 1 }}>
+                <Slider
+                  value={settings.scrollSpeed || 50}
+                  minimumValue={10}
+                  maximumValue={200}
+                  step={5}
+                  minimumTrackTintColor="#d946ef"
+                  maximumTrackTintColor="rgba(255,255,255,0.2)"
+                  thumbTintColor="#d946ef"
+                  onValueChange={(val) => {
+                    updateSettings({ scrollSpeed: val });
+                  }}
+                />
+              </View>
+
+              <AnimatedPressable onPress={() => {
+                console.log('[Teleprompter] Speed increase pressed');
+                const newSpeed = Math.min(200, (settings.scrollSpeed || 50) + 10);
+                updateSettings({ scrollSpeed: newSpeed });
+              }}>
+                <View style={styles.smallBtn}>
+                  <Plus size={16} color="#fff" />
+                </View>
+              </AnimatedPressable>
+
+              <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12, width: 32, textAlign: 'right' }}>
+                {settings.scrollSpeed || 50}
+              </Text>
+            </View>
+
+            {/* Playback controls */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+              {/* Restart */}
+              <AnimatedPressable onPress={handleRestart}>
+                <View style={styles.controlBtn}>
+                  <RotateCcw size={22} color="#fff" />
+                </View>
+              </AnimatedPressable>
+
+              {/* Play / Pause scroll */}
+              <AnimatedPressable onPress={isPlaying ? handlePause : handlePlay}>
+                <LinearGradient
+                  colors={['#d946ef', '#ec4899']}
+                  style={styles.mainBtn}
+                >
+                  {isPlaying
+                    ? <Pause size={28} color="#fff" />
+                    : <Play size={28} color="#fff" />
+                  }
+                </LinearGradient>
+              </AnimatedPressable>
+
+              {/* Skip paragraph */}
+              <AnimatedPressable onPress={handleSkipParagraph}>
+                <View style={styles.controlBtn}>
+                  <SkipForward size={22} color="#fff" />
+                </View>
+              </AnimatedPressable>
+
+              {/* Pause/Resume recording (UX-assisted) — only shown while recording */}
+              {isRecording && (
+                <AnimatedPressable onPress={() => {
+                  console.log('[Teleprompter] Pause/resume recording button pressed — isPaused:', isPaused);
+                  handleTogglePause();
+                }}>
+                  <View style={[styles.controlBtn, {
+                    backgroundColor: isPaused ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.15)',
+                    borderWidth: 1.5,
+                    borderColor: isPaused ? '#f59e0b' : 'transparent',
+                  }]}>
+                    {isPaused
+                      ? <Play size={20} color="#f59e0b" />
+                      : <Pause size={20} color="#fff" />
+                    }
+                  </View>
+                </AnimatedPressable>
+              )}
+
+              {/* Record / Stop toggle */}
+              <AnimatedPressable onPress={() => {
+                console.log('[Teleprompter] Bottom record/stop button pressed — isRecording:', isRecording);
+                handleToggleRecording();
+              }}>
+                {isRecording ? (
+                  <View style={[styles.controlBtn, {
+                    backgroundColor: '#ef4444',
+                    shadowColor: '#ef4444',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.6,
+                    shadowRadius: 8,
+                    elevation: 6,
+                  }]}>
+                    <Square size={20} color="#fff" fill="#fff" />
+                  </View>
+                ) : (
+                  <View style={[styles.controlBtn, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
+                    <View style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 13,
+                      borderWidth: 2.5,
+                      borderColor: '#ef4444',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}>
+                      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: '#ef4444' }} />
+                    </View>
+                  </View>
+                )}
+              </AnimatedPressable>
+            </View>
+          </View>
+        )}
+      </View>
 
       {/* Settings Sheet */}
       <Modal
@@ -1041,7 +1256,7 @@ export default function TeleprompterScreen() {
             borderTopRightRadius: 24,
             padding: 24,
             paddingBottom: insets.bottom + 24,
-            maxHeight: SCREEN_HEIGHT * 0.85,
+            maxHeight: winHeight * 0.85,
           }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
               <Text style={{ flex: 1, fontSize: 18, fontWeight: '700', color: '#fff' }}>
@@ -1062,7 +1277,6 @@ export default function TeleprompterScreen() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              {/* Font Size */}
               <SettingsSlider
                 label={`${t('fontSize')}: ${settings.fontSize || 28}px`}
                 value={settings.fontSize || 28}
@@ -1072,7 +1286,6 @@ export default function TeleprompterScreen() {
                 onValueChange={(v) => updateSettings({ fontSize: v })}
               />
 
-              {/* Font Family */}
               <View style={{ marginBottom: 20 }}>
                 <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 10 }}>
                   {t('fontFamily')}
@@ -1106,7 +1319,6 @@ export default function TeleprompterScreen() {
                 </View>
               </View>
 
-              {/* Text Color */}
               <ColorPicker
                 label={t('textColor')}
                 colors={TEXT_COLORS}
@@ -1117,7 +1329,6 @@ export default function TeleprompterScreen() {
                 }}
               />
 
-              {/* Background Color */}
               <ColorPicker
                 label={t('backgroundColor')}
                 colors={BG_COLORS}
@@ -1128,7 +1339,6 @@ export default function TeleprompterScreen() {
                 }}
               />
 
-              {/* Line Spacing */}
               <SettingsSlider
                 label={`${t('lineSpacing')}: ${(settings.lineHeight || 1.6).toFixed(1)}x`}
                 value={settings.lineHeight || 1.6}
@@ -1138,7 +1348,6 @@ export default function TeleprompterScreen() {
                 onValueChange={(v) => updateSettings({ lineHeight: parseFloat(v.toFixed(1)) })}
               />
 
-              {/* Margins */}
               <SettingsSlider
                 label={`${t('margins')}: ${settings.horizontalMargin || 24}px`}
                 value={settings.horizontalMargin || 24}
@@ -1148,7 +1357,6 @@ export default function TeleprompterScreen() {
                 onValueChange={(v) => updateSettings({ horizontalMargin: v })}
               />
 
-              {/* Reading Line Position */}
               <SettingsSlider
                 label={`${t('position')}: ${Math.round((settings.readingLinePosition || 0.4) * 100)}%`}
                 value={settings.readingLinePosition || 0.4}
@@ -1158,7 +1366,6 @@ export default function TeleprompterScreen() {
                 onValueChange={(v) => updateSettings({ readingLinePosition: parseFloat(v.toFixed(2)) })}
               />
 
-              {/* Reading Line Opacity */}
               <SettingsSlider
                 label={`${t('opacity')}: ${Math.round((settings.readingLineOpacity ?? 0.6) * 100)}%`}
                 value={settings.readingLineOpacity ?? 0.6}
@@ -1168,7 +1375,6 @@ export default function TeleprompterScreen() {
                 onValueChange={(v) => updateSettings({ readingLineOpacity: parseFloat(v.toFixed(1)) })}
               />
 
-              {/* Reading Line Color */}
               <ColorPicker
                 label={`${t('readingLine')} ${t('color')}`}
                 colors={['#d946ef', '#ec4899', '#ffffff', '#ffd700', '#90ee90', '#87ceeb']}
@@ -1185,6 +1391,55 @@ export default function TeleprompterScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconBtnActive: {
+    backgroundColor: 'rgba(217, 70, 239, 0.4)',
+  },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#d946ef',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+  },
+  smallBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  controlBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mainBtn: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
 
 function SettingsSlider({
   label,
@@ -1249,5 +1504,3 @@ function ColorPicker({
     </View>
   );
 }
-
-

@@ -29,13 +29,15 @@ import {
   FileText,
   Download,
   Share2,
+  Film,
+  Package,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import * as DocumentPicker from 'expo-document-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
-import { listScripts, createScript, updateScript, deleteScript, duplicateScript } from '@/utils/scriptStore';
+import { listScripts, createScript, updateScript, deleteScript, duplicateScript, countTakes } from '@/utils/scriptStore';
 import { Script } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import {
@@ -135,6 +137,7 @@ export default function LibraryScreen() {
   const [renameValue, setRenameValue] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [takesCountMap, setTakesCountMap] = useState<Record<string, number>>({});
 
   const filteredScripts = search.trim()
     ? scripts.filter((s) => s.title.toLowerCase().includes(search.toLowerCase()))
@@ -148,6 +151,13 @@ export default function LibraryScreen() {
       console.log('[Library] Scripts loaded:', scripts.length);
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setScripts(scripts);
+      // Load takes counts in parallel (native only)
+      if (Platform.OS !== 'web' && scripts.length > 0) {
+        const counts = await Promise.all(scripts.map((s) => countTakes(s.id)));
+        const map: Record<string, number> = {};
+        scripts.forEach((s, i) => { map[s.id] = counts[i]; });
+        setTakesCountMap(map);
+      }
     } catch (err: any) {
       console.error('[Library] Failed to load scripts:', err?.message || err);
       showToast(t('syncError'), 'error');
@@ -374,6 +384,7 @@ export default function LibraryScreen() {
     const flag = item.language ? LANGUAGE_FLAGS[item.language] : null;
     const relDate = formatRelativeDate(item.updated_at);
     const preview = item.content.replace(/\[\[pause\]\]/g, '').replace(/\*\*(.*?)\*\*/g, '$1').trim().slice(0, 80);
+    const tCount = takesCountMap[item.id] ?? 0;
 
     return (
       <AnimatedListItem index={index}>
@@ -413,9 +424,23 @@ export default function LibraryScreen() {
                   {preview}
                 </Text>
               )}
-              <Text style={{ fontSize: 11, color: C.textTertiary }}>
-                {t('lastUpdated')} {relDate}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 11, color: C.textTertiary }}>
+                  {t('lastUpdated')}
+                  {' '}
+                  {relDate}
+                </Text>
+                {tCount > 0 && Platform.OS !== 'web' && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Film size={10} color={C.primary} />
+                    <Text style={{ fontSize: 11, color: C.primary, fontWeight: '600' }}>
+                      {tCount}
+                      {' '}
+                      {t('takesGalleryTitle').toLowerCase()}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
             <AnimatedPressable
               onPress={() => openMenu(item)}
@@ -617,6 +642,22 @@ export default function LibraryScreen() {
                 <Text style={{ fontSize: 16, color: C.text, fontWeight: '500' }}>{t('backup.export')}</Text>
               </View>
             </AnimatedPressable>
+
+            {Platform.OS !== 'web' && (
+              <AnimatedPressable onPress={() => {
+                if (!menuScript) return;
+                console.log('[Library] Export script with takes pressed:', menuScript.id);
+                setShowMenu(false);
+                setTimeout(() => {
+                  router.push({ pathname: '/teleprompter/takes/[scriptId]', params: { scriptId: menuScript.id } });
+                }, 200);
+              }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.divider }}>
+                  <Package size={20} color={C.primary} />
+                  <Text style={{ fontSize: 16, color: C.text, fontWeight: '500' }}>{t('exportScriptWithTakes')}</Text>
+                </View>
+              </AnimatedPressable>
+            )}
 
             <AnimatedPressable onPress={handleDeleteConfirm}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 }}>

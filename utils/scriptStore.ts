@@ -1,7 +1,153 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import type { Script } from '@/types/script';
 
 const STORAGE_KEY = '@promptflow:scripts:v1';
+const TAKES_KEY = '@promptflow:takes:v1';
+
+// ─── Take type ────────────────────────────────────────────────────────────────
+
+export type Take = {
+  id: string;
+  scriptId: string;
+  uri: string;           // file:// path in FileSystem.documentDirectory
+  thumbnailUri?: string; // TODO: generate via expo-video-thumbnails when available
+  durationMs: number;
+  createdAt: string;     // ISO
+  name?: string;         // user-renameable
+  favorite?: boolean;
+  savedToGallery?: boolean;
+};
+
+// ─── Takes storage helpers ────────────────────────────────────────────────────
+
+async function readAllTakes(): Promise<Take[]> {
+  try {
+    const raw = await AsyncStorage.getItem(TAKES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.warn('[scriptStore] readAllTakes failed:', err);
+    return [];
+  }
+}
+
+async function writeAllTakes(takes: Take[]): Promise<void> {
+  await AsyncStorage.setItem(TAKES_KEY, JSON.stringify(takes));
+}
+
+async function ensureTakesDir(): Promise<void> {
+  if (!FileSystem.documentDirectory) return;
+  const dir = `${FileSystem.documentDirectory}takes/`;
+  try {
+    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  } catch {
+    // already exists — ignore
+  }
+}
+
+// ─── Takes CRUD ───────────────────────────────────────────────────────────────
+
+export async function listTakes(scriptId: string): Promise<Take[]> {
+  console.log('[scriptStore] listTakes called, scriptId:', scriptId);
+  const all = await readAllTakes();
+  const filtered = all
+    .filter((t) => t.scriptId === scriptId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  console.log('[scriptStore] listTakes returning', filtered.length, 'takes');
+  return filtered;
+}
+
+export async function getTake(id: string): Promise<Take | null> {
+  console.log('[scriptStore] getTake called, id:', id);
+  const all = await readAllTakes();
+  return all.find((t) => t.id === id) || null;
+}
+
+export async function createTake(input: Omit<Take, 'id'>): Promise<Take> {
+  console.log('[scriptStore] createTake called, scriptId:', input.scriptId);
+  const all = await readAllTakes();
+  const take: Take = { id: genId(), ...input };
+  await writeAllTakes([take, ...all]);
+  console.log('[scriptStore] createTake created:', take.id);
+  return take;
+}
+
+export async function updateTake(id: string, patch: Partial<Omit<Take, 'id'>>): Promise<Take | null> {
+  console.log('[scriptStore] updateTake called, id:', id);
+  const all = await readAllTakes();
+  const idx = all.findIndex((t) => t.id === id);
+  if (idx === -1) {
+    console.warn('[scriptStore] updateTake: take not found:', id);
+    return null;
+  }
+  const updated: Take = { ...all[idx], ...patch };
+  all[idx] = updated;
+  await writeAllTakes(all);
+  console.log('[scriptStore] updateTake saved:', id);
+  return updated;
+}
+
+export async function deleteTake(id: string): Promise<boolean> {
+  console.log('[scriptStore] deleteTake called, id:', id);
+  const all = await readAllTakes();
+  const take = all.find((t) => t.id === id);
+  if (!take) {
+    console.warn('[scriptStore] deleteTake: take not found:', id);
+    return false;
+  }
+  // Delete the file
+  if (take.uri && FileSystem.documentDirectory) {
+    try {
+      await FileSystem.deleteAsync(take.uri, { idempotent: true });
+      console.log('[scriptStore] deleteTake: file deleted:', take.uri);
+    } catch (err) {
+      console.warn('[scriptStore] deleteTake: file delete failed:', err);
+    }
+  }
+  const next = all.filter((t) => t.id !== id);
+  await writeAllTakes(next);
+  console.log('[scriptStore] deleteTake deleted:', id);
+  return true;
+}
+
+export async function setFavorite(id: string, fav: boolean): Promise<Take | null> {
+  console.log('[scriptStore] setFavorite called, id:', id, 'fav:', fav);
+  return updateTake(id, { favorite: fav });
+}
+
+export async function countTakes(scriptId: string): Promise<number> {
+  const all = await readAllTakes();
+  return all.filter((t) => t.scriptId === scriptId).length;
+}
+
+/**
+ * Move a recorded video from the camera cache to documentDirectory/takes/<takeId>.mp4
+ * Returns the new URI (or the original if move fails).
+ */
+export async function moveTakeToStorage(cacheUri: string, takeId: string): Promise<string> {
+  if (!FileSystem.documentDirectory) {
+    console.warn('[scriptStore] moveTakeToStorage: documentDirectory not available (web?)');
+    return cacheUri;
+  }
+  await ensureTakesDir();
+  const dest = `${FileSystem.documentDirectory}takes/${takeId}.mp4`;
+  try {
+    await FileSystem.moveAsync({ from: cacheUri, to: dest });
+    // Validate
+    const info = await FileSystem.getInfoAsync(dest);
+    if (!info.exists) {
+      console.warn('[scriptStore] moveTakeToStorage: file not found after move, falling back to cache URI');
+      return cacheUri;
+    }
+    console.log('[scriptStore] moveTakeToStorage: moved to', dest);
+    return dest;
+  } catch (err) {
+    console.warn('[scriptStore] moveTakeToStorage: move failed, using cache URI:', err);
+    return cacheUri;
+  }
+}
 
 function genId(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
