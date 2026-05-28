@@ -95,6 +95,7 @@ function AppNavigator() {
         <Stack.Screen name="teleprompter/settings" options={{ headerShown: false }} />
         <Stack.Screen name="auth-popup" options={{ headerShown: false }} />
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
+        <Stack.Screen name="privacy" options={{ headerShown: true }} />
         <Stack.Screen name="+not-found" />
       </Stack>
       {!user && <Redirect href="/login" />}

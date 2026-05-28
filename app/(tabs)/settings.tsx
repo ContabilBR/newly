@@ -450,7 +450,7 @@ export default function SettingsScreen() {
             label={t('privacyPolicy')}
             onPress={() => {
               console.log('[Settings] Privacy policy pressed');
-              Linking.openURL('https://promptflow.app/privacy');
+              router.push('/privacy');
             }}
           />
         </View>
