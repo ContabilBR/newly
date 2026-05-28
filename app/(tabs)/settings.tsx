@@ -27,8 +27,12 @@ import {
   CloudUpload,
   Clapperboard,
   Download,
+  Trash2,
+  Shield,
+  ExternalLink,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import * as Linking from 'expo-linking';
 import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
@@ -62,7 +66,7 @@ function formatRelativeBackup(isoString: string | null, t: (key: string, opts?: 
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
@@ -70,6 +74,8 @@ export default function SettingsScreen() {
 
   const router = useRouter();
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentLang, setCurrentLang] = useState(i18n.language);
   const [backingUp, setBackingUp] = useState(false);
@@ -95,6 +101,22 @@ export default function SettingsScreen() {
     } catch (err: any) {
       console.error('[Settings] Sign out failed:', err);
       showToast('Sign out failed', 'error');
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    console.log('[Settings] Delete account confirmed');
+    setShowDeleteConfirm(false);
+    setDeletingAccount(true);
+    if (Platform.OS === 'ios') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    try {
+      await deleteAccount();
+      console.log('[Settings] Account deleted successfully');
+    } catch (err: any) {
+      console.error('[Settings] Delete account failed:', err);
+      showToast(t('deleteAccountError'), 'error');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -303,6 +325,19 @@ export default function SettingsScreen() {
             }}
             danger
           />
+          <SettingsRow
+            icon={
+              deletingAccount
+                ? <ActivityIndicator size="small" color={C.danger} />
+                : <Trash2 size={18} color={C.danger} />
+            }
+            label={t('deleteAccount')}
+            onPress={() => {
+              console.log('[Settings] Delete account button pressed');
+              setShowDeleteConfirm(true);
+            }}
+            danger
+          />
         </View>
 
         {/* Backup */}
@@ -410,6 +445,14 @@ export default function SettingsScreen() {
             label={t('appName')}
             value={`v${version}`}
           />
+          <SettingsRow
+            icon={<Shield size={18} color={C.primary} />}
+            label={t('privacyPolicy')}
+            onPress={() => {
+              console.log('[Settings] Privacy policy pressed');
+              Linking.openURL('https://promptflow.app/privacy');
+            }}
+          />
         </View>
       </ScrollView>
 
@@ -468,6 +511,68 @@ export default function SettingsScreen() {
                   backgroundColor: C.danger,
                 }}>
                   <Text style={{ color: '#fff', fontWeight: '700' }}>{t('signOut')}</Text>
+                </View>
+              </AnimatedPressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Delete Account Confirm Modal */}
+      <Modal
+        visible={showDeleteConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteConfirm(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{
+            backgroundColor: C.surface,
+            borderRadius: 20,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}>
+            <View style={{
+              width: 56,
+              height: 56,
+              borderRadius: 16,
+              backgroundColor: C.dangerMuted,
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginBottom: 16,
+            }}>
+              <Trash2 size={24} color={C.danger} />
+            </View>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
+              {t('deleteAccountConfirm')}
+            </Text>
+            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
+              {t('deleteAccountConfirmDesc')}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <AnimatedPressable onPress={() => setShowDeleteConfirm(false)} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: C.border,
+                }}>
+                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={handleDeleteAccount} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.danger,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('deleteAccount')}</Text>
                 </View>
               </AnimatedPressable>
             </View>

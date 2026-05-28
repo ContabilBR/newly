@@ -18,6 +18,7 @@ interface AuthContextType {
   signInWithApple: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   fetchUser: () => Promise<void>;
 }
 
@@ -236,6 +237,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const deleteAccount = async () => {
+    try {
+      console.log("[Auth] deleteAccount: requesting account deletion");
+      await authClient.deleteUser();
+      console.log("[Auth] deleteAccount: account deleted successfully");
+    } catch (error) {
+      console.error("Delete account failed (API):", error);
+      throw error;
+    } finally {
+      setUser(null);
+      await clearAuthTokens();
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -246,6 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithApple,
         signInWithGoogle,
         signOut,
+        deleteAccount,
         fetchUser,
       }}
     >

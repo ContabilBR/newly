@@ -121,6 +121,11 @@ export default {
   spanish: 'Español',
   signOutConfirm: '¿Cerrar sesión?',
   signOutConfirmDesc: 'Necesitarás iniciar sesión nuevamente.',
+  deleteAccount: 'Eliminar cuenta',
+  deleteAccountConfirm: '¿Eliminar cuenta permanentemente?',
+  deleteAccountConfirmDesc: 'Todos tus datos serán eliminados permanentemente. Esta acción no se puede deshacer.',
+  deleteAccountError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
+  privacyPolicy: 'Política de Privacidad',
 
   // Backup
   'backup.section': 'Copia de seguridad',

@@ -121,6 +121,11 @@ export default {
   spanish: 'Espanhol',
   signOutConfirm: 'Sair?',
   signOutConfirmDesc: 'Você precisará entrar novamente.',
+  deleteAccount: 'Excluir conta',
+  deleteAccountConfirm: 'Excluir conta permanentemente?',
+  deleteAccountConfirmDesc: 'Todos os seus dados serão excluídos permanentemente. Esta ação não pode ser desfeita.',
+  deleteAccountError: 'Não foi possível excluir a conta. Tente novamente.',
+  privacyPolicy: 'Política de Privacidade',
 
   // Backup
   'backup.section': 'Backup',

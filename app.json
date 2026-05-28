@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PromptFlow",
-    "slug": "promptflow",
+    "slug": "prompt-flow-app-opmgez",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/app-icon-mbu.png",
@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.placeholder.app",
+      "bundleIdentifier": "com.promptflow.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "PromptFlow uses the camera to record video while you read your script.",
@@ -28,7 +28,7 @@
         "foregroundImage": "./assets/images/app-icon-mbu.png",
         "backgroundColor": "#1a0f30"
       },
-      "package": "com.placeholder.app",
+      "package": "com.promptflow.app",
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",

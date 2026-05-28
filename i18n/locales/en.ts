@@ -121,6 +121,11 @@ export default {
   spanish: 'Spanish',
   signOutConfirm: 'Sign out?',
   signOutConfirmDesc: 'You will need to sign in again.',
+  deleteAccount: 'Delete account',
+  deleteAccountConfirm: 'Permanently delete account?',
+  deleteAccountConfirmDesc: 'All your data will be permanently deleted. This action cannot be undone.',
+  deleteAccountError: 'Could not delete account. Please try again.',
+  privacyPolicy: 'Privacy Policy',
 
   // Backup
   'backup.section': 'Backup',
