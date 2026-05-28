@@ -186,6 +186,10 @@ export default {
   keepAndRecordAnother: 'Conservar y grabar otra',
   sectionVideo: 'Video',
   sectionCountdown: 'Cuenta regresiva',
+  sectionTypography: 'Tipografía',
+  sectionAppearance: 'Apariencia',
+  sectionReadingLine: 'Línea de lectura',
+  livePreview: 'Vista previa',
 
   // Package export / multi-select
   selectMultiple: 'Seleccionar',

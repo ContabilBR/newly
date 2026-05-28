@@ -8,21 +8,43 @@ import {
   useColorScheme,
   StyleSheet,
 } from 'react-native';
-import { Stack, useFocusEffect } from 'expo-router';
+import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { SettingsSlider } from '@/components/SettingsSlider';
+import { ColorPicker } from '@/components/ColorPicker';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
+import {
+  FONT_FAMILIES,
+  TEXT_COLORS,
+  BG_COLORS,
+  READING_LINE_COLORS,
+} from '@/constants/teleprompterAppearance';
 import {
   getRecordingPrefs,
   updateRecordingPrefs,
   type RecordingPrefs,
   DEFAULT_RECORDING_PREFS,
 } from '@/utils/prefsStore';
+import { getScript, updateScript } from '@/utils/scriptStore';
+import { TeleprompterSettings } from '@/types/script';
 
 const VIDEO_QUALITIES: RecordingPrefs['videoQuality'][] = ['720p', '1080p', '2160p'];
 const COUNTDOWN_OPTIONS: RecordingPrefs['countdownSeconds'][] = [0, 3, 5, 10];
+
+const DEFAULT_SCRIPT_SETTINGS: TeleprompterSettings = {
+  fontSize: 28,
+  fontFamily: 'System',
+  textColor: '#ffffff',
+  backgroundColor: '#000000',
+  lineHeight: 1.6,
+  horizontalMargin: 24,
+  readingLineOpacity: 0.6,
+  readingLinePosition: 0.4,
+  readingLineColor: '#d946ef',
+};
 
 export default function RecordingSettingsScreen() {
   const { t } = useTranslation();
@@ -30,18 +52,33 @@ export default function RecordingSettingsScreen() {
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
 
+  const { scriptId } = useLocalSearchParams<{ scriptId?: string }>();
+  const hasScript = !!scriptId;
+
   const [prefs, setPrefs] = useState<RecordingPrefs>({ ...DEFAULT_RECORDING_PREFS });
+  const [scriptSettings, setScriptSettings] = useState<TeleprompterSettings>({ ...DEFAULT_SCRIPT_SETTINGS });
 
   useFocusEffect(
     useCallback(() => {
-      console.log('[RecordingSettings] Screen focused — loading prefs');
+      console.log('[RecordingSettings] Screen focused — loading prefs, scriptId:', scriptId);
       getRecordingPrefs().then((p) => {
         console.log('[RecordingSettings] Prefs loaded:', p);
         setPrefs(p);
       }).catch((err) => {
         console.warn('[RecordingSettings] Failed to load prefs:', err);
       });
-    }, [])
+
+      if (scriptId) {
+        getScript(scriptId).then((s) => {
+          if (s?.settings) {
+            console.log('[RecordingSettings] Script settings loaded for:', scriptId);
+            setScriptSettings((prev) => ({ ...prev, ...s.settings }));
+          }
+        }).catch((err) => {
+          console.warn('[RecordingSettings] Failed to load script settings:', err);
+        });
+      }
+    }, [scriptId])
   );
 
   const update = useCallback(async (patch: Partial<RecordingPrefs>) => {
@@ -55,6 +92,18 @@ export default function RecordingSettingsScreen() {
     }
   }, [prefs]);
 
+  const updateAppearance = useCallback(async (patch: Partial<TeleprompterSettings>) => {
+    if (!scriptId) return;
+    console.log('[RecordingSettings] Updating script appearance:', patch);
+    const next = { ...scriptSettings, ...patch };
+    setScriptSettings(next);
+    try {
+      await updateScript(scriptId, { settings: next });
+    } catch (err) {
+      console.warn('[RecordingSettings] Failed to save script settings:', err);
+    }
+  }, [scriptId, scriptSettings]);
+
   const qualityLabel = (q: RecordingPrefs['videoQuality']) => {
     if (q === '720p') return t('quality720p');
     if (q === '1080p') return t('quality1080p');
@@ -65,6 +114,19 @@ export default function RecordingSettingsScreen() {
     if (s === 0) return t('noCountdown');
     return `${s}s`;
   };
+
+  const fontSizeLabel = `${t('fontSize')}: ${scriptSettings.fontSize || 28}px`;
+  const lineSpacingLabel = `${t('lineSpacing')}: ${(scriptSettings.lineHeight || 1.6).toFixed(1)}x`;
+  const marginsLabel = `${t('margins')}: ${scriptSettings.horizontalMargin || 24}px`;
+  const positionLabel = `${t('position')}: ${Math.round((scriptSettings.readingLinePosition || 0.4) * 100)}%`;
+  const opacityLabel = `${t('opacity')}: ${Math.round((scriptSettings.readingLineOpacity ?? 0.6) * 100)}%`;
+  const readingLineColorLabel = `${t('readingLine')} ${t('color')}`;
+
+  const previewFontFamily = scriptSettings.fontFamily === 'System' ? undefined : scriptSettings.fontFamily;
+  const previewFontSize = scriptSettings.fontSize || 28;
+  const previewTextColor = scriptSettings.textColor || '#ffffff';
+  const previewBgColor = scriptSettings.backgroundColor || '#000000';
+  const previewLineHeight = (scriptSettings.fontSize || 28) * (scriptSettings.lineHeight || 1.6);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.background }}>
@@ -79,6 +141,169 @@ export default function RecordingSettingsScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* ── Section: Typography (per-script) ── */}
+        {hasScript && (
+          <>
+            <SectionHeader title={t('sectionTypography')} C={C} />
+
+            {/* Font size */}
+            <View style={[styles.card, { backgroundColor: '#1a1030', borderColor: 'rgba(255,255,255,0.1)' }]}>
+              <SettingsSlider
+                label={fontSizeLabel}
+                value={scriptSettings.fontSize || 28}
+                min={16}
+                max={60}
+                step={2}
+                onValueChange={(v) => {
+                  console.log('[RecordingSettings] Font size changed:', v);
+                  updateAppearance({ fontSize: v });
+                }}
+              />
+
+              {/* Font family */}
+              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 10 }}>
+                {t('fontFamily')}
+              </Text>
+              <View style={styles.pillRow}>
+                {FONT_FAMILIES.map((ff) => {
+                  const active = scriptSettings.fontFamily === ff.value;
+                  return (
+                    <AnimatedPressable
+                      key={ff.value}
+                      onPress={() => {
+                        console.log('[RecordingSettings] Font family selected:', ff.value);
+                        if (Platform.OS === 'ios') Haptics.selectionAsync();
+                        updateAppearance({ fontFamily: ff.value });
+                      }}
+                      style={{ flex: 1 }}
+                    >
+                      <View style={[
+                        styles.pill,
+                        active
+                          ? { backgroundColor: 'rgba(217,70,239,0.3)', borderColor: '#d946ef' }
+                          : { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.1)' },
+                      ]}>
+                        <Text style={[styles.pillText, { color: '#fff' }]}>{ff.label}</Text>
+                      </View>
+                    </AnimatedPressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Live preview */}
+            <View style={[styles.card, { backgroundColor: previewBgColor, borderColor: 'rgba(255,255,255,0.15)', minHeight: 80 }]}>
+              <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
+                {t('livePreview')}
+              </Text>
+              <Text style={{
+                fontSize: previewFontSize,
+                color: previewTextColor,
+                lineHeight: previewLineHeight,
+                fontFamily: previewFontFamily,
+              }}>
+                The quick brown fox jumps over the lazy dog.
+              </Text>
+            </View>
+          </>
+        )}
+
+        {/* ── Section: Appearance (per-script) ── */}
+        {hasScript && (
+          <>
+            <SectionHeader title={t('sectionAppearance')} C={C} />
+
+            <View style={[styles.card, { backgroundColor: '#1a1030', borderColor: 'rgba(255,255,255,0.1)' }]}>
+              <ColorPicker
+                label={t('textColor')}
+                colors={TEXT_COLORS}
+                selected={scriptSettings.textColor || '#ffffff'}
+                onSelect={(c) => {
+                  console.log('[RecordingSettings] Text color selected:', c);
+                  updateAppearance({ textColor: c });
+                }}
+              />
+
+              <ColorPicker
+                label={t('backgroundColor')}
+                colors={BG_COLORS}
+                selected={scriptSettings.backgroundColor || '#000000'}
+                onSelect={(c) => {
+                  console.log('[RecordingSettings] Background color selected:', c);
+                  updateAppearance({ backgroundColor: c });
+                }}
+              />
+
+              <SettingsSlider
+                label={lineSpacingLabel}
+                value={scriptSettings.lineHeight || 1.6}
+                min={1.0}
+                max={3.0}
+                step={0.1}
+                onValueChange={(v) => {
+                  console.log('[RecordingSettings] Line spacing changed:', v);
+                  updateAppearance({ lineHeight: parseFloat(v.toFixed(1)) });
+                }}
+              />
+
+              <SettingsSlider
+                label={marginsLabel}
+                value={scriptSettings.horizontalMargin || 24}
+                min={8}
+                max={80}
+                step={4}
+                onValueChange={(v) => {
+                  console.log('[RecordingSettings] Horizontal margin changed:', v);
+                  updateAppearance({ horizontalMargin: v });
+                }}
+              />
+            </View>
+          </>
+        )}
+
+        {/* ── Section: Reading line (per-script) ── */}
+        {hasScript && (
+          <>
+            <SectionHeader title={t('sectionReadingLine')} C={C} />
+
+            <View style={[styles.card, { backgroundColor: '#1a1030', borderColor: 'rgba(255,255,255,0.1)' }]}>
+              <SettingsSlider
+                label={positionLabel}
+                value={scriptSettings.readingLinePosition || 0.4}
+                min={0.1}
+                max={0.9}
+                step={0.05}
+                onValueChange={(v) => {
+                  console.log('[RecordingSettings] Reading line position changed:', v);
+                  updateAppearance({ readingLinePosition: parseFloat(v.toFixed(2)) });
+                }}
+              />
+
+              <SettingsSlider
+                label={opacityLabel}
+                value={scriptSettings.readingLineOpacity ?? 0.6}
+                min={0}
+                max={1}
+                step={0.1}
+                onValueChange={(v) => {
+                  console.log('[RecordingSettings] Reading line opacity changed:', v);
+                  updateAppearance({ readingLineOpacity: parseFloat(v.toFixed(1)) });
+                }}
+              />
+
+              <ColorPicker
+                label={readingLineColorLabel}
+                colors={READING_LINE_COLORS}
+                selected={scriptSettings.readingLineColor || '#d946ef'}
+                onSelect={(c) => {
+                  console.log('[RecordingSettings] Reading line color selected:', c);
+                  updateAppearance({ readingLineColor: c });
+                }}
+              />
+            </View>
+          </>
+        )}
+
         {/* ── Section: Video ── */}
         <SectionHeader title={t('sectionVideo')} C={C} />
 
@@ -128,7 +353,6 @@ export default function RecordingSettingsScreen() {
                   onPress={() => {
                     console.log('[RecordingSettings] Camera facing selected:', facing);
                     if (Platform.OS === 'ios') Haptics.selectionAsync();
-                    // Auto-adjust mirrorPreview default when switching camera
                     update({ cameraFacing: facing, mirrorPreview: facing === 'front' });
                   }}
                   style={{ flex: 1 }}

@@ -19,8 +19,6 @@ import {
   View,
   Text,
   ScrollView,
-  TouchableOpacity,
-  Modal,
   Platform,
   ActivityIndicator,
   Animated,
@@ -45,7 +43,6 @@ import {
   SkipForward,
   Minus,
   Plus,
-  Settings,
   Mic,
   MicOff,
   Timer,
@@ -70,15 +67,6 @@ function genUUID(): string {
     return v.toString(16);
   });
 }
-
-const FONT_FAMILIES = [
-  { label: 'System', value: 'System' },
-  { label: 'Serif', value: Platform.OS === 'ios' ? 'Georgia' : 'serif' },
-  { label: 'Mono', value: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-];
-
-const TEXT_COLORS = ['#ffffff', '#f0f0f0', '#ffd700', '#90ee90', '#87ceeb', '#ffb6c1'];
-const BG_COLORS = ['#000000', '#1a1a1a', '#0a0a2e', '#1a0f30', '#0d1b2a', '#1a1a00'];
 
 function parseContent(content: string): { type: 'text' | 'pause' | 'emphasis'; text: string }[] {
   const parts: { type: 'text' | 'pause' | 'emphasis'; text: string }[] = [];
@@ -144,7 +132,6 @@ export default function TeleprompterScreen() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
-  const [showSettings, setShowSettings] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [containerHeight, setContainerHeight] = useState(winHeight);
   const [voiceSync, setVoiceSync] = useState(false);
@@ -197,17 +184,28 @@ export default function TeleprompterScreen() {
     countTakes(id).then((c) => setTakesCount(c)).catch(() => {});
   }, [id]);
 
-  // Re-read recording prefs whenever screen is focused (e.g. returning from settings)
+  // Re-read recording prefs and script settings whenever screen is focused (e.g. returning from settings)
   useFocusEffect(
     useCallback(() => {
-      console.log('[Teleprompter] Focus — reloading recording prefs');
+      console.log('[Teleprompter] Focus — reloading recording prefs and script settings');
       getRecordingPrefs().then((p) => {
         console.log('[Teleprompter] Recording prefs loaded:', p);
         setRecPrefs(p);
       }).catch((err) => {
         console.warn('[Teleprompter] Failed to load recording prefs:', err);
       });
-    }, [])
+
+      if (id && id !== 'unsaved') {
+        getScript(id).then((s) => {
+          if (s?.settings) {
+            console.log('[Teleprompter] Script settings reloaded on focus:', id);
+            setSettings((prev) => ({ ...prev, ...s.settings }));
+          }
+        }).catch((err) => {
+          console.warn('[Teleprompter] Failed to reload script settings on focus:', err);
+        });
+      }
+    }, [id])
   );
 
   // Pause pulse animation
@@ -1074,24 +1072,13 @@ export default function TeleprompterScreen() {
               </AnimatedPressable>
             )}
 
-            {/* Recording settings button */}
-            {Platform.OS !== 'web' && (
-              <AnimatedPressable onPress={() => {
-                console.log('[Teleprompter] Recording settings button pressed');
-                router.push('/teleprompter/settings');
-              }}>
-                <View style={styles.iconBtn}>
-                  <Clapperboard size={18} color="#fff" />
-                </View>
-              </AnimatedPressable>
-            )}
-
+            {/* Settings button — opens unified settings screen with script appearance + recording prefs */}
             <AnimatedPressable onPress={() => {
-              console.log('[Teleprompter] Teleprompter settings opened');
-              setShowSettings(true);
+              console.log('[Teleprompter] Settings button pressed, scriptId:', id);
+              router.push({ pathname: '/teleprompter/settings', params: { scriptId: id } });
             }}>
               <View style={styles.iconBtn}>
-                <Settings size={18} color="#fff" />
+                <Clapperboard size={18} color="#fff" />
               </View>
             </AnimatedPressable>
           </View>
@@ -1237,157 +1224,6 @@ export default function TeleprompterScreen() {
         )}
       </View>
 
-      {/* Settings Sheet */}
-      <Modal
-        visible={showSettings}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowSettings(false)}
-      >
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <TouchableOpacity
-            style={{ flex: 1 }}
-            activeOpacity={1}
-            onPress={() => setShowSettings(false)}
-          />
-          <View style={{
-            backgroundColor: '#1a1030',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            padding: 24,
-            paddingBottom: insets.bottom + 24,
-            maxHeight: winHeight * 0.85,
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
-              <Text style={{ flex: 1, fontSize: 18, fontWeight: '700', color: '#fff' }}>
-                {t('teleprompterSettings')}
-              </Text>
-              <AnimatedPressable onPress={() => setShowSettings(false)}>
-                <View style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  backgroundColor: 'rgba(255,255,255,0.1)',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}>
-                  <X size={18} color="#fff" />
-                </View>
-              </AnimatedPressable>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <SettingsSlider
-                label={`${t('fontSize')}: ${settings.fontSize || 28}px`}
-                value={settings.fontSize || 28}
-                min={16}
-                max={60}
-                step={2}
-                onValueChange={(v) => updateSettings({ fontSize: v })}
-              />
-
-              <View style={{ marginBottom: 20 }}>
-                <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 10 }}>
-                  {t('fontFamily')}
-                </Text>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {FONT_FAMILIES.map((ff) => (
-                    <AnimatedPressable
-                      key={ff.value}
-                      onPress={() => {
-                        console.log('[Teleprompter] Font family changed:', ff.value);
-                        updateSettings({ fontFamily: ff.value });
-                      }}
-                      style={{ flex: 1 }}
-                    >
-                      <View style={{
-                        paddingVertical: 10,
-                        borderRadius: 10,
-                        alignItems: 'center',
-                        backgroundColor: settings.fontFamily === ff.value
-                          ? 'rgba(217, 70, 239, 0.3)'
-                          : 'rgba(255,255,255,0.08)',
-                        borderWidth: 1,
-                        borderColor: settings.fontFamily === ff.value
-                          ? '#d946ef'
-                          : 'rgba(255,255,255,0.1)',
-                      }}>
-                        <Text style={{ color: '#fff', fontSize: 13 }}>{ff.label}</Text>
-                      </View>
-                    </AnimatedPressable>
-                  ))}
-                </View>
-              </View>
-
-              <ColorPicker
-                label={t('textColor')}
-                colors={TEXT_COLORS}
-                selected={settings.textColor || '#ffffff'}
-                onSelect={(c) => {
-                  console.log('[Teleprompter] Text color changed:', c);
-                  updateSettings({ textColor: c });
-                }}
-              />
-
-              <ColorPicker
-                label={t('backgroundColor')}
-                colors={BG_COLORS}
-                selected={settings.backgroundColor || '#000000'}
-                onSelect={(c) => {
-                  console.log('[Teleprompter] Background color changed:', c);
-                  updateSettings({ backgroundColor: c });
-                }}
-              />
-
-              <SettingsSlider
-                label={`${t('lineSpacing')}: ${(settings.lineHeight || 1.6).toFixed(1)}x`}
-                value={settings.lineHeight || 1.6}
-                min={1.0}
-                max={3.0}
-                step={0.1}
-                onValueChange={(v) => updateSettings({ lineHeight: parseFloat(v.toFixed(1)) })}
-              />
-
-              <SettingsSlider
-                label={`${t('margins')}: ${settings.horizontalMargin || 24}px`}
-                value={settings.horizontalMargin || 24}
-                min={8}
-                max={80}
-                step={4}
-                onValueChange={(v) => updateSettings({ horizontalMargin: v })}
-              />
-
-              <SettingsSlider
-                label={`${t('position')}: ${Math.round((settings.readingLinePosition || 0.4) * 100)}%`}
-                value={settings.readingLinePosition || 0.4}
-                min={0.1}
-                max={0.9}
-                step={0.05}
-                onValueChange={(v) => updateSettings({ readingLinePosition: parseFloat(v.toFixed(2)) })}
-              />
-
-              <SettingsSlider
-                label={`${t('opacity')}: ${Math.round((settings.readingLineOpacity ?? 0.6) * 100)}%`}
-                value={settings.readingLineOpacity ?? 0.6}
-                min={0}
-                max={1}
-                step={0.1}
-                onValueChange={(v) => updateSettings({ readingLineOpacity: parseFloat(v.toFixed(1)) })}
-              />
-
-              <ColorPicker
-                label={`${t('readingLine')} ${t('color')}`}
-                colors={['#d946ef', '#ec4899', '#ffffff', '#ffd700', '#90ee90', '#87ceeb']}
-                selected={settings.readingLineColor || '#d946ef'}
-                onSelect={(c) => {
-                  console.log('[Teleprompter] Reading line color changed:', c);
-                  updateSettings({ readingLineColor: c });
-                }}
-              />
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -1441,66 +1277,4 @@ const styles = StyleSheet.create({
   },
 });
 
-function SettingsSlider({
-  label,
-  value,
-  min,
-  max,
-  step,
-  onValueChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  onValueChange: (v: number) => void;
-}) {
-  return (
-    <View style={{ marginBottom: 20 }}>
-      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 8 }}>{label}</Text>
-      <Slider
-        value={value}
-        minimumValue={min}
-        maximumValue={max}
-        step={step}
-        minimumTrackTintColor="#d946ef"
-        maximumTrackTintColor="rgba(255,255,255,0.2)"
-        thumbTintColor="#d946ef"
-        onValueChange={onValueChange}
-      />
-    </View>
-  );
-}
 
-function ColorPicker({
-  label,
-  colors,
-  selected,
-  onSelect,
-}: {
-  label: string;
-  colors: string[];
-  selected: string;
-  onSelect: (c: string) => void;
-}) {
-  return (
-    <View style={{ marginBottom: 20 }}>
-      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 10 }}>{label}</Text>
-      <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        {colors.map((c) => (
-          <AnimatedPressable key={c} onPress={() => onSelect(c)}>
-            <View style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: c,
-              borderWidth: selected === c ? 3 : 1,
-              borderColor: selected === c ? '#d946ef' : 'rgba(255,255,255,0.3)',
-            }} />
-          </AnimatedPressable>
-        ))}
-      </View>
-    </View>
-  );
-}

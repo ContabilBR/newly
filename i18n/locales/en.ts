@@ -186,6 +186,10 @@ export default {
   keepAndRecordAnother: 'Keep & record another',
   sectionVideo: 'Video',
   sectionCountdown: 'Countdown',
+  sectionTypography: 'Typography',
+  sectionAppearance: 'Appearance',
+  sectionReadingLine: 'Reading line',
+  livePreview: 'Live preview',
 
   // Package export / multi-select
   selectMultiple: 'Select',
