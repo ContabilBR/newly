@@ -1,21 +1,13 @@
 import { describe, test, expect } from "bun:test";
-import { api, authenticatedApi, signUpTestUser, expectStatus, connectWebSocket, connectAuthenticatedWebSocket, waitForMessage } from "./helpers";
+import { api, expectStatus } from "./helpers";
 
 describe("API Integration Tests", () => {
-  // Shared state for chaining tests (e.g., created resource IDs, auth tokens)
-  let authToken: string;
+  // Shared state for chaining tests (e.g., created resource IDs)
   let scriptId: string;
 
   describe("Scripts API", () => {
-    test("Sign up test user", async () => {
-      const { token, user } = await signUpTestUser();
-      authToken = token;
-      expect(authToken).toBeDefined();
-      expect(user).toBeDefined();
-    });
-
-    test("List scripts (empty initially)", async () => {
-      const res = await authenticatedApi("/api/scripts", authToken);
+    test("List scripts", async () => {
+      const res = await api("/api/scripts");
       await expectStatus(res, 200);
       const data = await res.json();
       expect(data).toHaveProperty("scripts");
@@ -23,7 +15,7 @@ describe("API Integration Tests", () => {
     });
 
     test("Create script", async () => {
-      const res = await authenticatedApi("/api/scripts", authToken, {
+      const res = await api("/api/scripts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -45,7 +37,7 @@ describe("API Integration Tests", () => {
     });
 
     test("Create script without required fields (missing content)", async () => {
-      const res = await authenticatedApi("/api/scripts", authToken, {
+      const res = await api("/api/scripts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -56,7 +48,7 @@ describe("API Integration Tests", () => {
     });
 
     test("Create script without required fields (missing title)", async () => {
-      const res = await authenticatedApi("/api/scripts", authToken, {
+      const res = await api("/api/scripts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -68,7 +60,7 @@ describe("API Integration Tests", () => {
 
     test("Create script with title exceeding maxLength", async () => {
       const longTitle = "a".repeat(201);
-      const res = await authenticatedApi("/api/scripts", authToken, {
+      const res = await api("/api/scripts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -80,7 +72,7 @@ describe("API Integration Tests", () => {
     });
 
     test("List scripts (returns created script)", async () => {
-      const res = await authenticatedApi("/api/scripts", authToken);
+      const res = await api("/api/scripts");
       await expectStatus(res, 200);
       const data = await res.json();
       expect(data.scripts.length).toBeGreaterThan(0);
@@ -90,7 +82,7 @@ describe("API Integration Tests", () => {
     });
 
     test("Get script by ID", async () => {
-      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken);
+      const res = await api(`/api/scripts/${scriptId}`);
       await expectStatus(res, 200);
       const data = await res.json();
       expect(data).toHaveProperty("script");
@@ -100,20 +92,19 @@ describe("API Integration Tests", () => {
     });
 
     test("Get script with invalid UUID format", async () => {
-      const res = await authenticatedApi("/api/scripts/invalid-uuid", authToken);
+      const res = await api("/api/scripts/invalid-uuid");
       await expectStatus(res, 400);
     });
 
     test("Get nonexistent script", async () => {
-      const res = await authenticatedApi(
-        "/api/scripts/00000000-0000-0000-0000-000000000000",
-        authToken
+      const res = await api(
+        "/api/scripts/00000000-0000-0000-0000-000000000000"
       );
       await expectStatus(res, 404);
     });
 
     test("Update script", async () => {
-      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken, {
+      const res = await api(`/api/scripts/${scriptId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -130,7 +121,7 @@ describe("API Integration Tests", () => {
     });
 
     test("Update script with partial data", async () => {
-      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken, {
+      const res = await api(`/api/scripts/${scriptId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -146,7 +137,7 @@ describe("API Integration Tests", () => {
 
     test("Update script with title exceeding maxLength", async () => {
       const longTitle = "a".repeat(201);
-      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken, {
+      const res = await api(`/api/scripts/${scriptId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: longTitle }),
@@ -155,9 +146,8 @@ describe("API Integration Tests", () => {
     });
 
     test("Update nonexistent script", async () => {
-      const res = await authenticatedApi(
+      const res = await api(
         "/api/scripts/00000000-0000-0000-0000-000000000000",
-        authToken,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -168,9 +158,8 @@ describe("API Integration Tests", () => {
     });
 
     test("Duplicate script", async () => {
-      const res = await authenticatedApi(
+      const res = await api(
         `/api/scripts/${scriptId}/duplicate`,
-        authToken,
         {
           method: "POST",
         }
@@ -185,9 +174,8 @@ describe("API Integration Tests", () => {
     });
 
     test("Duplicate nonexistent script", async () => {
-      const res = await authenticatedApi(
+      const res = await api(
         "/api/scripts/00000000-0000-0000-0000-000000000000/duplicate",
-        authToken,
         {
           method: "POST",
         }
@@ -196,21 +184,20 @@ describe("API Integration Tests", () => {
     });
 
     test("Delete script", async () => {
-      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken, {
+      const res = await api(`/api/scripts/${scriptId}`, {
         method: "DELETE",
       });
       await expectStatus(res, 204);
     });
 
     test("Get deleted script (should be 404)", async () => {
-      const res = await authenticatedApi(`/api/scripts/${scriptId}`, authToken);
+      const res = await api(`/api/scripts/${scriptId}`);
       await expectStatus(res, 404);
     });
 
     test("Delete nonexistent script", async () => {
-      const res = await authenticatedApi(
+      const res = await api(
         "/api/scripts/00000000-0000-0000-0000-000000000000",
-        authToken,
         {
           method: "DELETE",
         }
@@ -218,58 +205,21 @@ describe("API Integration Tests", () => {
       await expectStatus(res, 404);
     });
 
-    test("List scripts without authentication", async () => {
-      const res = await api("/api/scripts");
-      await expectStatus(res, 401);
-    });
-
-    test("Create script without authentication", async () => {
+    test("Create script returns valid script data", async () => {
       const res = await api("/api/scripts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: "Unauthorized Script",
+          title: "Another Script",
           content: "code",
         }),
       });
-      await expectStatus(res, 401);
-    });
-
-    test("Get script without authentication", async () => {
-      const res = await api("/api/scripts/00000000-0000-0000-0000-000000000000");
-      await expectStatus(res, 401);
-    });
-
-    test("Update script without authentication", async () => {
-      const res = await api(
-        "/api/scripts/00000000-0000-0000-0000-000000000000",
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "Updated" }),
-        }
-      );
-      await expectStatus(res, 401);
-    });
-
-    test("Delete script without authentication", async () => {
-      const res = await api(
-        "/api/scripts/00000000-0000-0000-0000-000000000000",
-        {
-          method: "DELETE",
-        }
-      );
-      await expectStatus(res, 401);
-    });
-
-    test("Duplicate script without authentication", async () => {
-      const res = await api(
-        "/api/scripts/00000000-0000-0000-0000-000000000000/duplicate",
-        {
-          method: "POST",
-        }
-      );
-      await expectStatus(res, 401);
+      await expectStatus(res, 201);
+      const data = await res.json();
+      expect(data.script).toHaveProperty("id");
+      expect(data.script).toHaveProperty("user_id");
+      expect(data.script).toHaveProperty("created_at");
+      expect(data.script).toHaveProperty("updated_at");
     });
   });
 });

@@ -30,14 +30,24 @@ interface ScriptResponse {
 
 export function registerScriptRoutes(app: App) {
   const fastify = app.fastify;
-  const requireAuth = app.requireAuth();
 
-  // GET /api/scripts - List all scripts for authenticated user
+  // Get or create demo user for all operations
+  async function getDemoUserId(): Promise<string> {
+    const demoUser = await app.db.query.user.findFirst({
+      where: (users, { eq }) => eq(users.email, 'demo@promptflow.app'),
+    });
+    if (!demoUser) {
+      throw new Error('Demo user not found');
+    }
+    return demoUser.id;
+  }
+
+  // GET /api/scripts - List all scripts
   fastify.get(
     '/api/scripts',
     {
       schema: {
-        description: 'List all scripts for the authenticated user',
+        description: 'List all scripts',
         tags: ['scripts'],
         response: {
           200: {
@@ -61,19 +71,11 @@ export function registerScriptRoutes(app: App) {
               },
             },
           },
-          401: {
-            type: 'object',
-            properties: {
-              error: { type: 'string' },
-            },
-          },
         },
       },
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
-      const userId = session.user.id;
+      const userId = await getDemoUserId();
 
       app.logger.info({ userId }, 'Fetching scripts');
 
@@ -105,7 +107,7 @@ export function registerScriptRoutes(app: App) {
     '/api/scripts',
     {
       schema: {
-        description: 'Create a new script for the authenticated user',
+        description: 'Create a new script',
         tags: ['scripts'],
         body: {
           type: 'object',
@@ -136,12 +138,6 @@ export function registerScriptRoutes(app: App) {
               },
             },
           },
-          401: {
-            type: 'object',
-            properties: {
-              error: { type: 'string' },
-            },
-          },
         },
       },
     },
@@ -149,10 +145,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Body: CreateScriptBody }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
-      const userId = session.user.id;
-
+      const userId = await getDemoUserId();
       const { title, content, language, settings } = request.body;
 
       app.logger.info(
@@ -225,12 +218,6 @@ export function registerScriptRoutes(app: App) {
               },
             },
           },
-          401: {
-            type: 'object',
-            properties: {
-              error: { type: 'string' },
-            },
-          },
           404: {
             type: 'object',
             properties: {
@@ -244,10 +231,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
-      const userId = session.user.id;
-
+      const userId = await getDemoUserId();
       const { id } = request.params;
 
       app.logger.info({ userId, scriptId: id }, 'Fetching script');
@@ -282,7 +266,7 @@ export function registerScriptRoutes(app: App) {
     '/api/scripts/:id',
     {
       schema: {
-        description: 'Update a script owned by the authenticated user',
+        description: 'Update a script',
         tags: ['scripts'],
         params: {
           type: 'object',
@@ -319,12 +303,6 @@ export function registerScriptRoutes(app: App) {
               },
             },
           },
-          401: {
-            type: 'object',
-            properties: {
-              error: { type: 'string' },
-            },
-          },
           404: {
             type: 'object',
             properties: {
@@ -338,10 +316,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string }; Body: UpdateScriptBody }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
-      const userId = session.user.id;
-
+      const userId = await getDemoUserId();
       const { id } = request.params;
       const { title, content, language, settings } = request.body;
 
@@ -394,7 +369,7 @@ export function registerScriptRoutes(app: App) {
     '/api/scripts/:id',
     {
       schema: {
-        description: 'Delete a script owned by the authenticated user',
+        description: 'Delete a script',
         tags: ['scripts'],
         params: {
           type: 'object',
@@ -406,12 +381,6 @@ export function registerScriptRoutes(app: App) {
         response: {
           204: {
             description: 'Script deleted successfully',
-          },
-          401: {
-            type: 'object',
-            properties: {
-              error: { type: 'string' },
-            },
           },
           404: {
             type: 'object',
@@ -426,10 +395,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
-      const userId = session.user.id;
-
+      const userId = await getDemoUserId();
       const { id } = request.params;
 
       app.logger.info({ userId, scriptId: id }, 'Deleting script');
@@ -457,7 +423,7 @@ export function registerScriptRoutes(app: App) {
     '/api/scripts/:id/duplicate',
     {
       schema: {
-        description: 'Duplicate a script owned by the authenticated user',
+        description: 'Duplicate a script',
         tags: ['scripts'],
         params: {
           type: 'object',
@@ -485,12 +451,6 @@ export function registerScriptRoutes(app: App) {
               },
             },
           },
-          401: {
-            type: 'object',
-            properties: {
-              error: { type: 'string' },
-            },
-          },
           404: {
             type: 'object',
             properties: {
@@ -504,10 +464,7 @@ export function registerScriptRoutes(app: App) {
       request: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const session = await requireAuth(request, reply);
-      if (!session) return;
-      const userId = session.user.id;
-
+      const userId = await getDemoUserId();
       const { id } = request.params;
 
       app.logger.info({ userId, scriptId: id }, 'Duplicating script');

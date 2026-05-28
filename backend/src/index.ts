@@ -1,5 +1,4 @@
 import { createApplication } from "@specific-dev/framework";
-import { jwt } from "better-auth/plugins";
 import * as appSchema from './db/schema/schema.js';
 import * as authSchema from './db/schema/auth-schema.js';
 import { registerScriptRoutes } from './routes/scripts.js';
@@ -11,13 +10,6 @@ export const app = await createApplication(schema);
 
 // Export App type for use in route files
 export type App = typeof app;
-
-// Enable authentication with email/password and JWT plugin
-app.withAuth({
-  plugins: [
-    jwt(),
-  ],
-});
 
 // Seed demo data idempotently
 await seedDemoData();
@@ -39,16 +31,21 @@ async function seedDemoData() {
       return;
     }
 
-    // Create demo user
-    const demoUser = await app.auth.api.signUpEmail({
-      body: {
+    // Create demo user directly
+    const userId = crypto.randomUUID();
+    await app.db
+      .insert(authSchema.user)
+      .values({
+        id: userId,
         email: 'demo@promptflow.app',
-        password: 'demo123456',
+        emailVerified: false,
         name: 'Demo User',
-      },
-    });
+        image: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
 
-    const userId = demoUser.user.id;
     app.logger.info({ userId }, 'Demo user created');
 
     // Seed sample scripts
