@@ -1,28 +1,6 @@
 export default {
-  // Auth
   appName: 'PromptFlow',
   appTagline: 'Sistema Profissional de Gravação de Conteúdo',
-  email: 'E-mail',
-  password: 'Senha',
-  confirmPassword: 'Confirmar Senha',
-  login: 'Entrar',
-  register: 'Cadastrar',
-  signOut: 'Sair',
-  newUser: 'Novo usuário? Cadastre-se',
-  alreadyHaveAccount: 'Já tem conta? Entrar',
-  demoAccount: 'Conta Demo',
-  demoEmail: 'demo@promptflow.app',
-  demoPassword: 'demo123456',
-  fillDemoCredentials: 'Preencher Credenciais Demo',
-  demoNote: 'Pré-carregado com scripts em Inglês, Português e Espanhol',
-  emailPlaceholder: 'Digite seu e-mail',
-  passwordPlaceholder: 'Digite sua senha',
-  confirmPasswordPlaceholder: 'Confirme sua senha',
-  loginError: 'Falha no login',
-  registerError: 'Falha no cadastro',
-  passwordMismatch: 'As senhas não coincidem',
-  passwordTooShort: 'A senha deve ter pelo menos 8 caracteres',
-  invalidEmail: 'Por favor, insira um e-mail válido',
 
   home: 'Início',
 
@@ -112,7 +90,6 @@ export default {
   recordingStarted: 'Gravação iniciada',
 
   // Settings
-  account: 'Conta',
   appLanguage: 'Idioma do App',
   theme: 'Tema',
   themeAuto: 'Automático (segue o sistema)',
@@ -121,12 +98,6 @@ export default {
   portuguese: 'Português',
   english: 'Inglês',
   spanish: 'Espanhol',
-  signOutConfirm: 'Sair?',
-  signOutConfirmDesc: 'Você precisará entrar novamente.',
-  deleteAccount: 'Excluir conta',
-  deleteAccountConfirm: 'Excluir conta permanentemente?',
-  deleteAccountConfirmDesc: 'Todos os seus dados serão excluídos permanentemente. Esta ação não pode ser desfeita.',
-  deleteAccountError: 'Não foi possível excluir a conta. Tente novamente.',
   privacyPolicy: 'Política de Privacidade',
 
   // Backup
@@ -188,7 +159,7 @@ export default {
   takeSaveGalleryError: 'Não foi possível salvar na galeria',
   recordingOnlyMobile: 'Gravação disponível apenas no app móvel',
 
-  // Recording pause/resume (UX-assisted: scroll+timer pausam, gravação continua)
+  // Recording pause/resume
   recordingPaused: 'PAUSADO',
   resumeRecording: 'Retomar',
   pauseRecording: 'Pausar gravação',

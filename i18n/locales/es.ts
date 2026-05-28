@@ -1,28 +1,6 @@
 export default {
-  // Auth
   appName: 'PromptFlow',
   appTagline: 'Sistema Profesional de Grabación de Contenido',
-  email: 'Correo electrónico',
-  password: 'Contraseña',
-  confirmPassword: 'Confirmar contraseña',
-  login: 'Iniciar sesión',
-  register: 'Registrarse',
-  signOut: 'Cerrar sesión',
-  newUser: '¿Nuevo usuario? Regístrate',
-  alreadyHaveAccount: '¿Ya tienes cuenta? Inicia sesión',
-  demoAccount: 'Cuenta Demo',
-  demoEmail: 'demo@promptflow.app',
-  demoPassword: 'demo123456',
-  fillDemoCredentials: 'Rellenar credenciales demo',
-  demoNote: 'Precargado con scripts en Inglés, Portugués y Español',
-  emailPlaceholder: 'Ingresa tu correo',
-  passwordPlaceholder: 'Ingresa tu contraseña',
-  confirmPasswordPlaceholder: 'Confirma tu contraseña',
-  loginError: 'Error al iniciar sesión',
-  registerError: 'Error al registrarse',
-  passwordMismatch: 'Las contraseñas no coinciden',
-  passwordTooShort: 'La contraseña debe tener al menos 8 caracteres',
-  invalidEmail: 'Por favor ingresa un correo válido',
 
   home: 'Inicio',
 
@@ -112,7 +90,6 @@ export default {
   recordingStarted: 'Grabación iniciada',
 
   // Settings
-  account: 'Cuenta',
   appLanguage: 'Idioma de la App',
   theme: 'Tema',
   themeAuto: 'Automático (sigue el sistema)',
@@ -121,12 +98,6 @@ export default {
   portuguese: 'Portugués',
   english: 'Inglés',
   spanish: 'Español',
-  signOutConfirm: '¿Cerrar sesión?',
-  signOutConfirmDesc: 'Necesitarás iniciar sesión nuevamente.',
-  deleteAccount: 'Eliminar cuenta',
-  deleteAccountConfirm: '¿Eliminar cuenta permanentemente?',
-  deleteAccountConfirmDesc: 'Todos tus datos serán eliminados permanentemente. Esta acción no se puede deshacer.',
-  deleteAccountError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
   privacyPolicy: 'Política de Privacidad',
 
   // Backup
@@ -188,7 +159,7 @@ export default {
   takeSaveGalleryError: 'No se pudo guardar en la galería',
   recordingOnlyMobile: 'La grabación solo está disponible en la app móvil',
 
-  // Recording pause/resume (UX-assisted: scroll+timer pausan, grabación continúa)
+  // Recording pause/resume
   recordingPaused: 'PAUSADO',
   resumeRecording: 'Reanudar',
   pauseRecording: 'Pausar grabación',

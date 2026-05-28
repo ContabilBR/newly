@@ -14,7 +14,6 @@ import {
   useColorScheme,
   Alert,
 } from 'react-native';
-import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -120,7 +119,6 @@ function AnimatedListItem({ index, children }: { index: number; children: React.
 export default function LibraryScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  useAuth();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
   const colorScheme = useColorScheme();

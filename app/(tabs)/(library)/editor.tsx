@@ -33,7 +33,6 @@ import * as ClipboardLib from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
-import { useAuth } from '@/contexts/AuthContext';
 import { getScript, createScript, updateScript } from '@/utils/scriptStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
@@ -75,7 +74,6 @@ export default function EditorScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
-  const { user, loading: authLoading } = useAuth();
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
 
@@ -100,16 +98,15 @@ export default function EditorScreen() {
   useEffect(() => { latestLanguage.current = language; }, [language]);
   useEffect(() => { latestSettings.current = settings; }, [settings]);
 
-  // Load existing script — wait for auth to settle before firing any API call
+  // Load existing script
   useEffect(() => {
-    if (authLoading || !user) return;
     if (id) {
       console.log('[Editor] Loading script:', id);
       loadScript(id);
     } else {
       setLoading(false);
     }
-  }, [id, authLoading, user]);
+  }, [id]);
 
   const loadScript = async (scriptId: string) => {
     try {
@@ -135,10 +132,6 @@ export default function EditorScreen() {
   };
 
   const saveScript = useCallback(async () => {
-    if (authLoading || !user) {
-      console.log('[Editor] Skipping save — auth not ready');
-      return;
-    }
     if (isSaving.current) return;
     isSaving.current = true;
     setSaveState('saving');

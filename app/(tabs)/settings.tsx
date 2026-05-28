@@ -12,13 +12,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from 'expo-router';
-import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/Toast';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  User,
-  LogOut,
   Globe,
   Moon,
   Info,
@@ -27,12 +24,9 @@ import {
   CloudUpload,
   Clapperboard,
   Download,
-  Trash2,
   Shield,
-  ExternalLink,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import * as Linking from 'expo-linking';
 import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
@@ -66,16 +60,12 @@ function formatRelativeBackup(isoString: string | null, t: (key: string, opts?: 
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { user, signOut, deleteAccount } = useAuth();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
 
   const router = useRouter();
-  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentLang, setCurrentLang] = useState(i18n.language);
   const [backingUp, setBackingUp] = useState(false);
@@ -90,35 +80,6 @@ export default function SettingsScreen() {
       });
     }, [])
   );
-
-  const handleSignOut = async () => {
-    console.log('[Settings] Sign out confirmed');
-    setShowSignOutConfirm(false);
-    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    try {
-      await signOut();
-      console.log('[Settings] Sign out successful');
-    } catch (err: any) {
-      console.error('[Settings] Sign out failed:', err);
-      showToast('Sign out failed', 'error');
-    }
-  };
-
-  const handleDeleteAccount = async () => {
-    console.log('[Settings] Delete account confirmed');
-    setShowDeleteConfirm(false);
-    setDeletingAccount(true);
-    if (Platform.OS === 'ios') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    try {
-      await deleteAccount();
-      console.log('[Settings] Account deleted successfully');
-    } catch (err: any) {
-      console.error('[Settings] Delete account failed:', err);
-      showToast(t('deleteAccountError'), 'error');
-    } finally {
-      setDeletingAccount(false);
-    }
-  };
 
   const handleLanguageChange = async (code: string) => {
     console.log('[Settings] Language changed to:', code);
@@ -283,63 +244,6 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Account */}
-        <SectionHeader title={t('account')} />
-        <View style={{ borderTopWidth: 1, borderTopColor: C.border }}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: C.surface,
-            paddingHorizontal: 20,
-            paddingVertical: 16,
-            borderBottomWidth: 1,
-            borderBottomColor: C.divider,
-            gap: 14,
-          }}>
-            <View style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: C.primaryMuted,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-              <Text style={{ fontSize: 18, fontWeight: '700', color: C.primary }}>
-                {(user?.email?.[0] || 'U').toUpperCase()}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>
-                {user?.name || user?.email?.split('@')[0] || 'User'}
-              </Text>
-              <Text style={{ fontSize: 13, color: C.textSecondary }}>{user?.email}</Text>
-            </View>
-          </View>
-
-          <SettingsRow
-            icon={<LogOut size={18} color={C.danger} />}
-            label={t('signOut')}
-            onPress={() => {
-              console.log('[Settings] Sign out button pressed');
-              setShowSignOutConfirm(true);
-            }}
-            danger
-          />
-          <SettingsRow
-            icon={
-              deletingAccount
-                ? <ActivityIndicator size="small" color={C.danger} />
-                : <Trash2 size={18} color={C.danger} />
-            }
-            label={t('deleteAccount')}
-            onPress={() => {
-              console.log('[Settings] Delete account button pressed');
-              setShowDeleteConfirm(true);
-            }}
-            danger
-          />
-        </View>
-
         {/* Backup */}
         <SectionHeader title={t('backup.section')} />
         <View style={{ borderTopWidth: 1, borderTopColor: C.border }}>
@@ -455,130 +359,6 @@ export default function SettingsScreen() {
           />
         </View>
       </ScrollView>
-
-      {/* Sign Out Confirm Modal */}
-      <Modal
-        visible={showSignOutConfirm}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowSignOutConfirm(false)}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
-          <View style={{
-            backgroundColor: C.surface,
-            borderRadius: 20,
-            padding: 24,
-            borderWidth: 1,
-            borderColor: C.border,
-          }}>
-            <View style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              backgroundColor: C.dangerMuted,
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginBottom: 16,
-            }}>
-              <LogOut size={24} color={C.danger} />
-            </View>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
-              {t('signOutConfirm')}
-            </Text>
-            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
-              {t('signOutConfirmDesc')}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <AnimatedPressable onPress={() => setShowSignOutConfirm(false)} style={{ flex: 1 }}>
-                <View style={{
-                  height: 48,
-                  borderRadius: 12,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: C.surfaceSecondary,
-                  borderWidth: 1,
-                  borderColor: C.border,
-                }}>
-                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
-                </View>
-              </AnimatedPressable>
-              <AnimatedPressable onPress={handleSignOut} style={{ flex: 1 }}>
-                <View style={{
-                  height: 48,
-                  borderRadius: 12,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: C.danger,
-                }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('signOut')}</Text>
-                </View>
-              </AnimatedPressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Delete Account Confirm Modal */}
-      <Modal
-        visible={showDeleteConfirm}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowDeleteConfirm(false)}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
-          <View style={{
-            backgroundColor: C.surface,
-            borderRadius: 20,
-            padding: 24,
-            borderWidth: 1,
-            borderColor: C.border,
-          }}>
-            <View style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              backgroundColor: C.dangerMuted,
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginBottom: 16,
-            }}>
-              <Trash2 size={24} color={C.danger} />
-            </View>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
-              {t('deleteAccountConfirm')}
-            </Text>
-            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
-              {t('deleteAccountConfirmDesc')}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <AnimatedPressable onPress={() => setShowDeleteConfirm(false)} style={{ flex: 1 }}>
-                <View style={{
-                  height: 48,
-                  borderRadius: 12,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: C.surfaceSecondary,
-                  borderWidth: 1,
-                  borderColor: C.border,
-                }}>
-                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
-                </View>
-              </AnimatedPressable>
-              <AnimatedPressable onPress={handleDeleteAccount} style={{ flex: 1 }}>
-                <View style={{
-                  height: 48,
-                  borderRadius: 12,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: C.danger,
-                }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('deleteAccount')}</Text>
-                </View>
-              </AnimatedPressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
 
       {/* Language Picker Modal */}
       <Modal

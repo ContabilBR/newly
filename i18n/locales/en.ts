@@ -1,28 +1,6 @@
 export default {
-  // Auth
   appName: 'PromptFlow',
   appTagline: 'Professional Content Recording System',
-  email: 'Email',
-  password: 'Password',
-  confirmPassword: 'Confirm Password',
-  login: 'Login',
-  register: 'Register',
-  signOut: 'Sign out',
-  newUser: 'New user? Register',
-  alreadyHaveAccount: 'Already have an account? Login',
-  demoAccount: 'Try Demo Account',
-  demoEmail: 'demo@promptflow.app',
-  demoPassword: 'demo123456',
-  fillDemoCredentials: 'Fill Demo Credentials',
-  demoNote: 'Pre-loaded with English, Portuguese & Spanish sample scripts',
-  emailPlaceholder: 'Enter your email',
-  passwordPlaceholder: 'Enter your password',
-  confirmPasswordPlaceholder: 'Confirm your password',
-  loginError: 'Login failed',
-  registerError: 'Registration failed',
-  passwordMismatch: 'Passwords do not match',
-  passwordTooShort: 'Password must be at least 8 characters',
-  invalidEmail: 'Please enter a valid email',
 
   home: 'Home',
 
@@ -112,7 +90,6 @@ export default {
   recordingStarted: 'Recording started',
 
   // Settings
-  account: 'Account',
   appLanguage: 'App Language',
   theme: 'Theme',
   themeAuto: 'Auto (follows system)',
@@ -121,12 +98,6 @@ export default {
   portuguese: 'Portuguese',
   english: 'English',
   spanish: 'Spanish',
-  signOutConfirm: 'Sign out?',
-  signOutConfirmDesc: 'You will need to sign in again.',
-  deleteAccount: 'Delete account',
-  deleteAccountConfirm: 'Permanently delete account?',
-  deleteAccountConfirmDesc: 'All your data will be permanently deleted. This action cannot be undone.',
-  deleteAccountError: 'Could not delete account. Please try again.',
   privacyPolicy: 'Privacy Policy',
 
   // Backup
@@ -188,7 +159,7 @@ export default {
   takeSaveGalleryError: 'Could not save to gallery',
   recordingOnlyMobile: 'Recording is only available on the mobile app',
 
-  // Recording pause/resume (UX-assisted: scroll+timer pause, recording continues)
+  // Recording pause/resume
   recordingPaused: 'PAUSED',
   resumeRecording: 'Resume',
   pauseRecording: 'Pause recording',
