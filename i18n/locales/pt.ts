@@ -1,5 +1,5 @@
 export default {
-  appName: 'PromptFlow',
+  appName: 'PromptRoll',
   appTagline: 'Sistema Profissional de Gravação de Conteúdo',
 
   home: 'Início',
@@ -108,7 +108,7 @@ export default {
   'backup.export': 'Exportar',
   'backup.import': 'Importar',
   'backup.exportAsTxt': 'Texto simples (.txt)',
-  'backup.exportAsPromptflow': 'Arquivo PromptFlow (.promptflow)',
+  'backup.exportAsPromptroll': 'Arquivo PromptRoll (.promptroll)',
   'backup.exportTitle': 'Exportar roteiro',
   'backup.exportSuccess': 'Roteiro exportado',
   'backup.bundleSuccess': 'Backup pronto para salvar',

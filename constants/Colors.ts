@@ -1,4 +1,4 @@
-// PromptFlow Design System Colors
+// PromptRoll Design System Colors
 export const PURPLE = {
   50: '#f5f0ff',
   100: '#ede0ff',

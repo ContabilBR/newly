@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Monitor, Mic, Globe, ChevronRight, Plus, BookOpen } from 'lucide-react-native';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import { listScripts, createScript } from '@/utils/scriptStore';
+import { AnimatedPressable } from '@/components/AnimatedPressable';
 import type { Script } from '@/types/script';
 
 const FLOATING_TAB_BAR_HEIGHT = 80;
@@ -67,6 +68,19 @@ export default function HomeScreen() {
     router.push(`/teleprompter/${scriptId}`);
   }, [router]);
 
+  const handleFeatureCardPress = useCallback((index: number) => {
+    if (index === 0) {
+      console.log('[HomeScreen] Feature card pressed: Iniciar Teleprompter');
+      handleCreateScript();
+    } else if (index === 1) {
+      console.log('[HomeScreen] Feature card pressed: Tomadas');
+      router.push('/(tabs)/(library)');
+    } else {
+      console.log('[HomeScreen] Feature card pressed: Idioma');
+      router.push('/(tabs)/settings');
+    }
+  }, [handleCreateScript, router]);
+
   const greeting = t('appName');
   const tagline = t('appTagline');
 
@@ -103,11 +117,15 @@ export default function HomeScreen() {
       {/* Feature cards */}
       <View style={styles.cardsRow}>
         {features.map((f, i) => (
-          <View key={i} style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <AnimatedPressable
+            key={i}
+            style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}
+            onPress={() => handleFeatureCardPress(i)}
+          >
             <View style={[styles.cardIcon, { backgroundColor: C.primaryMuted }]}>{f.icon}</View>
             <Text style={[styles.cardTitle, { color: C.text }]}>{f.title}</Text>
             <Text style={[styles.cardDesc, { color: C.textTertiary }]} numberOfLines={2}>{f.desc}</Text>
-          </View>
+          </AnimatedPressable>
         ))}
       </View>
 

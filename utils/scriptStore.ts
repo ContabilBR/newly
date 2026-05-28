@@ -2,8 +2,61 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { Script } from '@/types/script';
 
-const STORAGE_KEY = '@promptflow:scripts:v1';
-const TAKES_KEY = '@promptflow:takes:v1';
+const STORAGE_KEY = '@promptroll:scripts:v1';
+const TAKES_KEY = '@promptroll:takes:v1';
+
+// ─── Legacy key migration ─────────────────────────────────────────────────────
+
+const MIGRATION_V1_FLAG = '@promptroll:migrated:v1'; // pf: → pr: (done in prior session)
+const MIGRATION_V2_FLAG = '@promptroll:migrated:v2'; // @promptflow: → @promptroll:
+
+/**
+ * Migrate data from the old @promptflow: namespace to @promptroll:.
+ * Runs once per install, guarded by MIGRATION_V2_FLAG.
+ */
+async function migratePromptflowKeys(): Promise<void> {
+  try {
+    const already = await AsyncStorage.getItem(MIGRATION_V2_FLAG);
+    if (already) return;
+
+    const OLD_SCRIPTS_KEY = '@promptflow:scripts:v1';
+    const OLD_TAKES_KEY = '@promptflow:takes:v1';
+
+    const [newScripts, newTakes, oldScripts, oldTakes] = await Promise.all([
+      AsyncStorage.getItem(STORAGE_KEY),
+      AsyncStorage.getItem(TAKES_KEY),
+      AsyncStorage.getItem(OLD_SCRIPTS_KEY),
+      AsyncStorage.getItem(OLD_TAKES_KEY),
+    ]);
+
+    const ops: [string, string][] = [];
+
+    if (!newScripts && oldScripts) {
+      console.log('[scriptStore] migrating @promptflow:scripts:v1 → @promptroll:scripts:v1');
+      ops.push([STORAGE_KEY, oldScripts]);
+    }
+    if (!newTakes && oldTakes) {
+      console.log('[scriptStore] migrating @promptflow:takes:v1 → @promptroll:takes:v1');
+      ops.push([TAKES_KEY, oldTakes]);
+    }
+
+    if (ops.length > 0) {
+      await AsyncStorage.multiSet(ops);
+      const toDelete: string[] = [];
+      if (!newScripts && oldScripts) toDelete.push(OLD_SCRIPTS_KEY);
+      if (!newTakes && oldTakes) toDelete.push(OLD_TAKES_KEY);
+      if (toDelete.length > 0) await AsyncStorage.multiRemove(toDelete);
+      console.log('[scriptStore] @promptflow: migration complete, migrated', ops.length, 'key(s)');
+    }
+
+    await AsyncStorage.setItem(MIGRATION_V2_FLAG, '1');
+  } catch (err) {
+    console.warn('[scriptStore] migratePromptflowKeys failed:', err);
+  }
+}
+
+// Run migration at module load
+migratePromptflowKeys();
 
 // ─── Take type ────────────────────────────────────────────────────────────────
 

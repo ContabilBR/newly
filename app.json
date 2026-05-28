@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "PromptFlow",
-    "slug": "promptflow",
+    "name": "PromptRoll",
+    "slug": "promptroll",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/app-icon-mbu.png",
@@ -13,14 +13,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.promptflow.app",
+      "bundleIdentifier": "com.promptroll.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "PromptFlow uses the camera to record video while you read your script.",
-        "NSMicrophoneUsageDescription": "PromptFlow uses the microphone for voice-controlled scrolling and video recording.",
-        "NSPhotoLibraryUsageDescription": "PromptFlow accesses your photo library to save and retrieve your teleprompter recordings.",
-        "NSPhotoLibraryAddUsageDescription": "PromptFlow saves your recorded videos to your photo library.",
-        "NSSpeechRecognitionUsageDescription": "PromptFlow uses speech recognition to follow your voice while you read."
+        "NSCameraUsageDescription": "PromptRoll uses the camera to record video while you read your script.",
+        "NSMicrophoneUsageDescription": "PromptRoll uses the microphone for voice-controlled scrolling and video recording.",
+        "NSPhotoLibraryUsageDescription": "PromptRoll accesses your photo library to save and retrieve your teleprompter recordings.",
+        "NSPhotoLibraryAddUsageDescription": "PromptRoll saves your recorded videos to your photo library.",
+        "NSSpeechRecognitionUsageDescription": "PromptRoll uses speech recognition to follow your voice while you read."
       }
     },
     "android": {
@@ -28,7 +28,7 @@
         "foregroundImage": "./assets/images/app-icon-mbu.png",
         "backgroundColor": "#1a0f30"
       },
-      "package": "com.promptflow.app",
+      "package": "com.promptroll.app",
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",
@@ -75,7 +75,7 @@
       ],
       "expo-video"
     ],
-    "scheme": "promptflow",
+    "scheme": "promptroll",
     "experiments": {
       "typedRoutes": true
     },

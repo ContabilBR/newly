@@ -42,7 +42,7 @@ import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import {
   parseImportFile,
   exportScriptAsTxt,
-  exportScriptAsPromptflow,
+  exportScriptAsPromptroll,
 } from '@/utils/backup';
 
 const LANGUAGE_FLAGS: Record<string, string> = {
@@ -352,18 +352,18 @@ export default function LibraryScreen() {
             },
           },
           {
-            text: t('backup.exportAsPromptflow'),
+            text: t('backup.exportAsPromptroll'),
             onPress: async () => {
-              console.log('[Library] Export as .promptflow selected for:', script.id);
+              console.log('[Library] Export as .promptroll selected for:', script.id);
               try {
-                await exportScriptAsPromptflow({
+                await exportScriptAsPromptroll({
                   title: script.title,
                   content: script.content,
                   language: script.language,
                 });
                 showToast(t('backup.exportSuccess'), 'success');
               } catch (err: any) {
-                console.error('[Library] Export .promptflow failed:', err);
+                console.error('[Library] Export .promptroll failed:', err);
                 if (err?.message?.includes('Sharing unavailable')) {
                   showToast(t('backup.errorShareUnavailable'), 'error');
                 } else {

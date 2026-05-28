@@ -1,5 +1,5 @@
 export default {
-  appName: 'PromptFlow',
+  appName: 'PromptRoll',
   appTagline: 'Professional Content Recording System',
 
   home: 'Home',
@@ -108,7 +108,7 @@ export default {
   'backup.export': 'Export',
   'backup.import': 'Import',
   'backup.exportAsTxt': 'Plain text (.txt)',
-  'backup.exportAsPromptflow': 'PromptFlow file (.promptflow)',
+  'backup.exportAsPromptroll': 'PromptRoll file (.promptroll)',
   'backup.exportTitle': 'Export script',
   'backup.exportSuccess': 'Script exported',
   'backup.bundleSuccess': 'Backup ready to save',

@@ -7,11 +7,21 @@ import en from './locales/en';
 import pt from './locales/pt';
 import es from './locales/es';
 
-const LANGUAGE_KEY = 'promptflow_language';
+const LANGUAGE_KEY = 'promptroll_language';
+const OLD_LANGUAGE_KEY = 'promptflow_language';
 
 export async function getStoredLanguage(): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(LANGUAGE_KEY);
+    // Migrate from old key on first access
+    const val = await AsyncStorage.getItem(LANGUAGE_KEY);
+    if (val) return val;
+    const oldVal = await AsyncStorage.getItem(OLD_LANGUAGE_KEY);
+    if (oldVal) {
+      await AsyncStorage.setItem(LANGUAGE_KEY, oldVal);
+      await AsyncStorage.removeItem(OLD_LANGUAGE_KEY);
+      return oldVal;
+    }
+    return null;
   } catch {
     return null;
   }

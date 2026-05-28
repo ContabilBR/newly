@@ -3,7 +3,42 @@ import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-const LAST_BACKUP_KEY = 'promptflow.lastBackupAt';
+const LAST_BACKUP_KEY = 'promptroll.lastBackupAt';
+
+// ─── Legacy key migration ─────────────────────────────────────────────────────
+
+const BACKUP_MIGRATION_FLAG = 'promptroll.lastBackupMigrated';
+
+/**
+ * Migrate lastBackupAt from the old promptflow.lastBackupAt key.
+ * Runs once per install.
+ */
+async function migrateBackupKey(): Promise<void> {
+  try {
+    const already = await AsyncStorage.getItem(BACKUP_MIGRATION_FLAG);
+    if (already) return;
+
+    const OLD_KEY = 'promptflow.lastBackupAt';
+    const [newVal, oldVal] = await Promise.all([
+      AsyncStorage.getItem(LAST_BACKUP_KEY),
+      AsyncStorage.getItem(OLD_KEY),
+    ]);
+
+    if (!newVal && oldVal) {
+      console.log('[Backup] migrating promptflow.lastBackupAt → promptroll.lastBackupAt');
+      await AsyncStorage.setItem(LAST_BACKUP_KEY, oldVal);
+      await AsyncStorage.removeItem(OLD_KEY);
+      console.log('[Backup] lastBackupAt migration complete');
+    }
+
+    await AsyncStorage.setItem(BACKUP_MIGRATION_FLAG, '1');
+  } catch (err) {
+    console.warn('[Backup] migrateBackupKey failed:', err);
+  }
+}
+
+// Run migration at module load
+migrateBackupKey();
 
 // Max package size: 100 MB in bytes
 const MAX_PACKAGE_BYTES = 100 * 1024 * 1024;
@@ -16,11 +51,11 @@ export interface BackupScript {
   language: string;
 }
 
-export interface PromptFlowFile {
+export interface PromptRollFile {
   version: 1;
   exportedAt: string;
   type: 'single' | 'bundle';
-  app: 'PromptFlow';
+  app: 'PromptRoll' | 'PromptFlow';
   scripts: BackupScript[];
 }
 
@@ -44,13 +79,13 @@ export interface BackupTake {
   /**
    * Relative filename inside the package, e.g. "takes/take-1.mp4".
    * The actual video bytes are stored base64-encoded in the `data` field
-   * of the corresponding entry in PromptFlowPackage.takes[].
+   * of the corresponding entry in PromptRollPackage.takes[].
    */
   fileName: string;
 }
 
 /**
- * PromptFlowPackage — a single JSON file that bundles a script manifest
+ * PromptRollPackage — a single JSON file that bundles a script manifest
  * plus all selected take videos encoded as base64 inline.
  *
  * NOTE: This is a pragmatic "JSON with base64 inline" format chosen because
@@ -61,11 +96,11 @@ export interface BackupTake {
  * TODO: Replace base64-inline encoding with a proper zip archive once a zip
  * library is added to the project.
  */
-export interface PromptFlowPackage {
+export interface PromptRollPackage {
   version: 1;
   type: 'package';
   exportedAt: string;
-  app: 'PromptFlow';
+  app: 'PromptRoll' | 'PromptFlow';
   script: BackupScript;
   takes: (BackupTake & { data: string })[];
 }
@@ -126,15 +161,15 @@ export async function exportScriptAsTxt(script: { title: string; content: string
   console.log('[Backup] TXT share sheet opened');
 }
 
-export async function exportScriptAsPromptflow(script: { title: string; content: string; language?: string }): Promise<void> {
-  console.log('[Backup] exportScriptAsPromptflow called for:', script.title);
-  const filename = sanitizeFilename(script.title) + '.promptflow';
+export async function exportScriptAsPromptroll(script: { title: string; content: string; language?: string }): Promise<void> {
+  console.log('[Backup] exportScriptAsPromptroll called for:', script.title);
+  const filename = sanitizeFilename(script.title) + '.promptroll';
   const uri = (FileSystem.cacheDirectory ?? '') + filename;
-  const payload: PromptFlowFile = {
+  const payload: PromptRollFile = {
     version: 1,
     exportedAt: new Date().toISOString(),
     type: 'single',
-    app: 'PromptFlow',
+    app: 'PromptRoll',
     scripts: [
       {
         title: script.title,
@@ -144,21 +179,21 @@ export async function exportScriptAsPromptflow(script: { title: string; content:
     ],
   };
   await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2));
-  console.log('[Backup] .promptflow file written to cache:', uri);
+  console.log('[Backup] .promptroll file written to cache:', uri);
   await shareFile(uri, 'application/json', 'public.json', filename);
-  console.log('[Backup] .promptflow share sheet opened');
+  console.log('[Backup] .promptroll share sheet opened');
 }
 
 export async function exportBundle(scripts: { title: string; content: string; language?: string }[]): Promise<void> {
   console.log('[Backup] exportBundle called with', scripts.length, 'scripts');
   const dateStr = getTodayDateString();
-  const filename = `promptflow-backup-${dateStr}.promptflow`;
+  const filename = `promptroll-backup-${dateStr}.promptroll`;
   const uri = (FileSystem.cacheDirectory ?? '') + filename;
-  const payload: PromptFlowFile = {
+  const payload: PromptRollFile = {
     version: 1,
     exportedAt: new Date().toISOString(),
     type: 'bundle',
-    app: 'PromptFlow',
+    app: 'PromptRoll',
     scripts: scripts.map((s) => ({
       title: s.title,
       content: s.content,
@@ -175,7 +210,7 @@ export async function exportBundle(scripts: { title: string; content: string; la
 // ─── Package export (script + takes) ─────────────────────────────────────────
 
 /**
- * Export a script together with selected takes as a single .promptflow-pkg.json
+ * Export a script together with selected takes as a single .promptroll-pkg.json
  * file. Videos are base64-encoded inline.
  *
  * Limits:
@@ -240,17 +275,17 @@ export async function exportScriptPackage(
     throw new Error('NO_TAKES');
   }
 
-  const pkg: PromptFlowPackage = {
+  const pkg: PromptRollPackage = {
     version: 1,
     type: 'package',
     exportedAt: new Date().toISOString(),
-    app: 'PromptFlow',
+    app: 'PromptRoll',
     script: backupScript,
     takes: takesWithData,
   };
 
   const dateStr = getTodayDateString();
-  const filename = `${sanitizeFilename(script.title)}-package-${dateStr}.promptflow-pkg.json`;
+  const filename = `${sanitizeFilename(script.title)}-package-${dateStr}.promptroll-pkg.json`;
   const uri = (FileSystem.cacheDirectory ?? '') + filename;
 
   console.log('[Backup] Writing package file:', uri);
@@ -279,7 +314,7 @@ export async function parseImportFile(uri: string): Promise<ParsedImport> {
     throw e;
   }
 
-  // Detect if it's a PromptFlow JSON file
+  // Detect if it's a PromptRoll/PromptFlow JSON file
   const trimmed = raw.trim();
   if (trimmed.startsWith('{')) {
     let parsed: any;
@@ -291,8 +326,8 @@ export async function parseImportFile(uri: string): Promise<ParsedImport> {
       throw e;
     }
 
-    if (parsed.version !== 1 || parsed.app !== 'PromptFlow' || !Array.isArray(parsed.scripts)) {
-      console.warn('[Backup] Invalid PromptFlow file structure');
+    if (parsed.version !== 1 || (parsed.app !== 'PromptFlow' && parsed.app !== 'PromptRoll') || !Array.isArray(parsed.scripts)) {
+      console.warn('[Backup] Invalid PromptRoll file structure');
       const e: ImportError = { code: 'INVALID_FILE', message: "This file isn't a valid script or backup" };
       throw e;
     }
@@ -314,7 +349,7 @@ export async function parseImportFile(uri: string): Promise<ParsedImport> {
       throw e;
     }
 
-    console.log('[Backup] Parsed PromptFlow file, scripts:', scripts.length, 'type:', parsed.type);
+    console.log('[Backup] Parsed PromptRoll file, scripts:', scripts.length, 'type:', parsed.type);
     return { scripts, type: parsed.type === 'bundle' ? 'bundle' : 'single' };
   }
 

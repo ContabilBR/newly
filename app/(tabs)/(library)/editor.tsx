@@ -36,7 +36,7 @@ import { useToast } from '@/components/Toast';
 import { getScript, createScript, updateScript } from '@/utils/scriptStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
-import { exportScriptAsTxt, exportScriptAsPromptflow } from '@/utils/backup';
+import { exportScriptAsTxt, exportScriptAsPromptroll } from '@/utils/backup';
 
 const LANGUAGE_OPTIONS = [
   { code: 'en', label: 'English', flag: '🇺🇸' },
@@ -312,18 +312,18 @@ export default function EditorScreen() {
           },
         },
         {
-          text: t('backup.exportAsPromptflow'),
+          text: t('backup.exportAsPromptroll'),
           onPress: async () => {
-            console.log('[Editor] Export as .promptflow selected');
+            console.log('[Editor] Export as .promptroll selected');
             try {
-              await exportScriptAsPromptflow({
+              await exportScriptAsPromptroll({
                 title: exportTitle,
                 content: exportContent,
                 language: exportLanguage,
               });
               showToast(t('backup.exportSuccess'), 'success');
             } catch (err: any) {
-              console.error('[Editor] Export .promptflow failed:', err);
+              console.error('[Editor] Export .promptroll failed:', err);
               if (err?.message?.includes('Sharing unavailable')) {
                 showToast(t('backup.errorShareUnavailable'), 'error');
               } else {

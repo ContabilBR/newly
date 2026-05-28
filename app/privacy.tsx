@@ -19,8 +19,8 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Introdução',
       paragraphs: [
-        'O PromptFlow é um aplicativo de teleprompter que permite gravar vídeos localmente no seu dispositivo. Esta Política de Privacidade explica quais informações coletamos, como as usamos e quais são seus direitos.',
-        'Ao usar o PromptFlow, você concorda com as práticas descritas neste documento. Se tiver dúvidas, entre em contato conosco pelo e-mail indicado ao final.',
+        'O PromptRoll é um aplicativo de teleprompter que permite gravar vídeos localmente no seu dispositivo. Esta Política de Privacidade explica quais informações coletamos, como as usamos e quais são seus direitos.',
+        'Ao usar o PromptRoll, você concorda com as práticas descritas neste documento. Se tiver dúvidas, entre em contato conosco pelo e-mail indicado ao final.',
       ],
     },
     {
@@ -51,7 +51,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
       heading: 'Compartilhamento de informações',
       paragraphs: [
         'Não vendemos, alugamos nem compartilhamos seus dados pessoais com terceiros para fins comerciais.',
-        'O PromptFlow não utiliza SDKs de analytics, publicidade ou rastreamento de terceiros.',
+        'O PromptRoll não utiliza SDKs de analytics, publicidade ou rastreamento de terceiros.',
         'Você pode compartilhar seus próprios vídeos manualmente usando as funções de compartilhamento do sistema operacional. Esse compartilhamento é feito por você, a seu critério.',
       ],
     },
@@ -73,7 +73,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Crianças',
       paragraphs: [
-        'O PromptFlow não é destinado a crianças menores de 13 anos. Não coletamos intencionalmente informações de menores de 13 anos. Se você acredita que uma criança nos forneceu dados pessoais, entre em contato para que possamos removê-los.',
+        'O PromptRoll não é destinado a crianças menores de 13 anos. Não coletamos intencionalmente informações de menores de 13 anos. Se você acredita que uma criança nos forneceu dados pessoais, entre em contato para que possamos removê-los.',
       ],
     },
     {
@@ -94,8 +94,8 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Introduction',
       paragraphs: [
-        'PromptFlow is a teleprompter app that lets you record videos locally on your device. This Privacy Policy explains what information we collect, how we use it, and what your rights are.',
-        'By using PromptFlow, you agree to the practices described in this document. If you have any questions, please contact us at the email address listed at the end.',
+        'PromptRoll is a teleprompter app that lets you record videos locally on your device. This Privacy Policy explains what information we collect, how we use it, and what your rights are.',
+        'By using PromptRoll, you agree to the practices described in this document. If you have any questions, please contact us at the email address listed at the end.',
       ],
     },
     {
@@ -126,7 +126,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
       heading: 'Sharing of information',
       paragraphs: [
         'We do not sell, rent, or share your personal data with third parties for commercial purposes.',
-        'PromptFlow does not use any third-party analytics, advertising, or tracking SDKs.',
+        'PromptRoll does not use any third-party analytics, advertising, or tracking SDKs.',
         'You may share your own videos manually using your operating system\'s share features. That sharing is done by you, at your discretion.',
       ],
     },
@@ -148,7 +148,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Children',
       paragraphs: [
-        'PromptFlow is not directed to children under the age of 13. We do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal data, please contact us so we can remove it.',
+        'PromptRoll is not directed to children under the age of 13. We do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal data, please contact us so we can remove it.',
       ],
     },
     {
@@ -169,8 +169,8 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Introducción',
       paragraphs: [
-        'PromptFlow es una aplicación de teleprompter que te permite grabar videos localmente en tu dispositivo. Esta Política de Privacidad explica qué información recopilamos, cómo la usamos y cuáles son tus derechos.',
-        'Al usar PromptFlow, aceptas las prácticas descritas en este documento. Si tienes alguna pregunta, contáctanos en el correo electrónico indicado al final.',
+        'PromptRoll es una aplicación de teleprompter que te permite grabar videos localmente en tu dispositivo. Esta Política de Privacidad explica qué información recopilamos, cómo la usamos y cuáles son tus derechos.',
+        'Al usar PromptRoll, aceptas las prácticas descritas en este documento. Si tienes alguna pregunta, contáctanos en el correo electrónico indicado al final.',
       ],
     },
     {
@@ -201,7 +201,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
       heading: 'Compartir información',
       paragraphs: [
         'No vendemos, alquilamos ni compartimos tus datos personales con terceros con fines comerciales.',
-        'PromptFlow no utiliza SDKs de análisis, publicidad ni rastreo de terceros.',
+        'PromptRoll no utiliza SDKs de análisis, publicidad ni rastreo de terceros.',
         'Puedes compartir tus propios videos manualmente usando las funciones de compartir del sistema operativo. Ese uso compartido lo realizas tú, a tu criterio.',
       ],
     },
@@ -223,7 +223,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Niños',
       paragraphs: [
-        'PromptFlow no está dirigido a niños menores de 13 años. No recopilamos intencionalmente información personal de menores de 13 años. Si crees que un niño nos ha proporcionado datos personales, contáctanos para que podamos eliminarlos.',
+        'PromptRoll no está dirigido a niños menores de 13 años. No recopilamos intencionalmente información personal de menores de 13 años. Si crees que un niño nos ha proporcionado datos personales, contáctanos para que podamos eliminarlos.',
       ],
     },
     {
@@ -319,7 +319,7 @@ export default function PrivacyScreen() {
         }}
       />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Text style={styles.appName}>PromptFlow</Text>
+        <Text style={styles.appName}>PromptRoll</Text>
         <Text style={styles.effectiveDate}>{effectiveDate}</Text>
 
         {sections.map((section, sIdx) => {
