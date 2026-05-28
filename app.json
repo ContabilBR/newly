@@ -60,7 +60,10 @@
           "photosPermission": "Allow $(PRODUCT_NAME) to save your teleprompter recordings to your photo library.",
           "savePhotosPermission": "Allow $(PRODUCT_NAME) to save your teleprompter recordings to your photo library.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo", "video"]
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
         }
       ],
       [
