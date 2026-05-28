@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 const LAST_BACKUP_KEY = 'promptflow.lastBackupAt';
 
@@ -87,7 +88,25 @@ function getTodayDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
-async function shareFile(uri: string, mimeType: string, UTI: string): Promise<void> {
+async function shareFile(uri: string, mimeType: string, UTI: string, filename?: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    console.log('[Backup] Web platform detected, triggering browser download for:', uri);
+    // Read the file content back and trigger a browser download
+    const content = await FileSystem.readAsStringAsync(uri);
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    // Derive filename from uri if not provided
+    const dlFilename = filename ?? uri.split('/').pop() ?? 'download';
+    anchor.download = dlFilename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+    console.log('[Backup] Browser download triggered:', dlFilename);
+    return;
+  }
   const available = await Sharing.isAvailableAsync();
   if (!available) {
     throw new Error('Sharing unavailable on this platform');
@@ -103,7 +122,7 @@ export async function exportScriptAsTxt(script: { title: string; content: string
   const uri = (FileSystem.cacheDirectory ?? '') + filename;
   await FileSystem.writeAsStringAsync(uri, script.content);
   console.log('[Backup] TXT file written to cache:', uri);
-  await shareFile(uri, 'text/plain', 'public.plain-text');
+  await shareFile(uri, 'text/plain', 'public.plain-text', filename);
   console.log('[Backup] TXT share sheet opened');
 }
 
@@ -126,7 +145,7 @@ export async function exportScriptAsPromptflow(script: { title: string; content:
   };
   await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2));
   console.log('[Backup] .promptflow file written to cache:', uri);
-  await shareFile(uri, 'application/json', 'public.json');
+  await shareFile(uri, 'application/json', 'public.json', filename);
   console.log('[Backup] .promptflow share sheet opened');
 }
 
@@ -148,7 +167,7 @@ export async function exportBundle(scripts: { title: string; content: string; la
   };
   await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2));
   console.log('[Backup] Bundle file written to cache:', uri);
-  await shareFile(uri, 'application/json', 'public.json');
+  await shareFile(uri, 'application/json', 'public.json', filename);
   await setLastBackupAt(new Date().toISOString());
   console.log('[Backup] Bundle share sheet opened, lastBackupAt updated');
 }
@@ -237,7 +256,7 @@ export async function exportScriptPackage(
   console.log('[Backup] Writing package file:', uri);
   await FileSystem.writeAsStringAsync(uri, JSON.stringify(pkg));
   console.log('[Backup] Package file written, sharing...');
-  await shareFile(uri, 'application/json', 'public.json');
+  await shareFile(uri, 'application/json', 'public.json', filename);
   console.log('[Backup] Package share sheet opened');
 }
 
