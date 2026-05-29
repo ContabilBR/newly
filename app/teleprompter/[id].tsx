@@ -56,7 +56,7 @@ import {
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
-import { getScript, updateScript, createTake, moveTakeToStorage, countTakes } from '@/utils/scriptStore';
+import { getScript, updateScript, createScript, createTake, moveTakeToStorage, countTakes } from '@/utils/scriptStore';
 import { getRecordingPrefs, updateRecordingPrefs, type RecordingPrefs, DEFAULT_RECORDING_PREFS } from '@/utils/prefsStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 
@@ -268,10 +268,39 @@ export default function TeleprompterScreen() {
 
   // Load script — use inline params if provided, skipping the network fetch
   useEffect(() => {
-    if (paramContent) {
-      console.log('[Teleprompter] Using inline params, skipping fetch');
+    if (paramContent && (!id || id === 'unsaved')) {
+      console.log('[Teleprompter] Inline params provided — persisting new script');
+      createScript({
+        title: paramTitle || 'Untitled',
+        content: paramContent,
+        language: paramLanguage,
+        settings: {},
+      }).then((newScript) => {
+        console.log('[Teleprompter] Inline script persisted with id:', newScript.id);
+        setScript(newScript);
+        setLoading(false);
+        router.replace({
+          pathname: '/teleprompter/[id]',
+          params: {
+            id: newScript.id,
+            title: paramTitle || '',
+          },
+        });
+      }).catch((err) => {
+        console.error('[Teleprompter] Failed to persist inline script:', err);
+        setScript({
+          id: id || 'unsaved',
+          title: paramTitle || 'Untitled',
+          content: paramContent,
+          language: paramLanguage,
+          settings: {},
+        } as any);
+        setLoading(false);
+      });
+    } else if (paramContent && id && id !== 'unsaved') {
+      console.log('[Teleprompter] Using inline params with existing id:', id);
       setScript({
-        id: id || 'unsaved',
+        id,
         title: paramTitle || 'Untitled',
         content: paramContent,
         language: paramLanguage,

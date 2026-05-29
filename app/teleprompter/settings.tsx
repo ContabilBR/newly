@@ -72,7 +72,7 @@ export default function RecordingSettingsScreen() {
         console.warn('[RecordingSettings] Failed to load prefs:', err);
       });
 
-      if (scriptId) {
+      if (scriptId && scriptId !== 'unsaved') {
         getScript(scriptId).then((s) => {
           if (s?.settings) {
             console.log('[RecordingSettings] Script settings loaded for:', scriptId);
@@ -97,7 +97,10 @@ export default function RecordingSettingsScreen() {
   }, [prefs]);
 
   const updateAppearance = useCallback(async (patch: Partial<TeleprompterSettings>) => {
-    if (!scriptId) return;
+    if (!scriptId || scriptId === 'unsaved') {
+      console.warn('[RecordingSettings] Cannot save appearance: invalid scriptId:', scriptId);
+      return;
+    }
     console.log('[RecordingSettings] Updating script appearance:', patch);
     const next = { ...scriptSettings, ...patch };
     setScriptSettings(next);
