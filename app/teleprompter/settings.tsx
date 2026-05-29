@@ -4,11 +4,13 @@ import {
   Text,
   ScrollView,
   Switch,
+  Pressable,
   Platform,
   useColorScheme,
   StyleSheet,
 } from 'react-native';
-import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { Stack, useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
+import { useToast } from '@/components/Toast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
@@ -51,6 +53,8 @@ export default function RecordingSettingsScreen() {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
+  const router = useRouter();
+  const { showToast } = useToast();
 
   const { scriptId } = useLocalSearchParams<{ scriptId?: string }>();
   const hasScript = !!scriptId;
@@ -104,6 +108,17 @@ export default function RecordingSettingsScreen() {
     }
   }, [scriptId, scriptSettings]);
 
+  const handleSave = useCallback(() => {
+    console.log('[RecordingSettings] Save & Back pressed');
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    }
+    showToast(t('savedToast'), 'success');
+    setTimeout(() => {
+      router.back();
+    }, 600);
+  }, [router, showToast, t]);
+
   const qualityLabel = (q: RecordingPrefs['videoQuality']) => {
     if (q === '720p') return t('quality720p');
     if (q === '1080p') return t('quality1080p');
@@ -138,7 +153,7 @@ export default function RecordingSettingsScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Section: Typography (per-script) ── */}
@@ -450,6 +465,28 @@ export default function RecordingSettingsScreen() {
           />
         </View>
       </ScrollView>
+
+      {/* Fixed-bottom save button — always visible across Web, iOS, Android */}
+      <View style={[
+        styles.saveButtonContainer,
+        {
+          backgroundColor: C.background,
+          borderTopColor: C.border,
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 16,
+        },
+      ]}>
+        <Pressable
+          onPress={handleSave}
+          style={({ pressed }) => [
+            styles.saveButton,
+            { opacity: pressed ? 0.85 : 1 },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={t('saveAndBack')}
+        >
+          <Text style={styles.saveButtonText}>{t('saveAndBack')}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -527,5 +564,29 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  saveButtonContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  saveButton: {
+    height: 52,
+    backgroundColor: '#0A84FF',
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

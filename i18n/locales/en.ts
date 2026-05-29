@@ -190,6 +190,8 @@ export default {
   sectionAppearance: 'Appearance',
   sectionReadingLine: 'Reading line',
   livePreview: 'Live preview',
+  saveAndBack: 'Save & Back',
+  savedToast: 'Settings saved',
 
   // Package export / multi-select
   selectMultiple: 'Select',
