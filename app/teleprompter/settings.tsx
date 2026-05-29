@@ -149,6 +149,20 @@ export default function RecordingSettingsScreen() {
         options={{
           title: t('recordingPreferences'),
           headerBackButtonDisplayMode: 'minimal',
+          headerRight: () => (
+            <Pressable
+              onPress={handleSave}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.headerSaveButton,
+                { opacity: pressed ? 0.6 : 1 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('save')}
+            >
+              <Text style={styles.headerSaveButtonText}>{t('save')}</Text>
+            </Pressable>
+          ),
         }}
       />
 
@@ -588,5 +602,18 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: 0.3,
+  },
+  headerSaveButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: '#0A84FF',
+    borderRadius: 8,
+    marginRight: Platform.OS === 'web' ? 12 : 0,
+  },
+  headerSaveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
 });
