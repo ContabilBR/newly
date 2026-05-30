@@ -585,10 +585,10 @@ export default function EditorScreen() {
             borderColor: C.border,
           }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
-              Sair sem gravar?
+              {t('exitConfirmTitle')}
             </Text>
             <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
-              Você vai sair do editor sem iniciar a gravação. Deseja continuar?
+              {t('exitConfirmDesc')}
             </Text>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <AnimatedPressable onPress={() => setShowExitConfirm(false)} style={{ flex: 1 }}>
@@ -601,7 +601,7 @@ export default function EditorScreen() {
                   borderWidth: 1,
                   borderColor: C.border,
                 }}>
-                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>Cancelar</Text>
+                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
                 </View>
               </AnimatedPressable>
               <AnimatedPressable
@@ -621,7 +621,7 @@ export default function EditorScreen() {
                   alignItems: 'center',
                   backgroundColor: C.danger,
                 }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>Sair</Text>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('exit')}</Text>
                 </View>
               </AnimatedPressable>
             </View>

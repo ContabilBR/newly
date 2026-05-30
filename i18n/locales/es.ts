@@ -48,6 +48,11 @@ export default {
   pasteEmpty: 'El portapapeles está vacío',
   language: 'Idioma',
 
+  // Editor exit confirmation
+  exitConfirmTitle: '¿Salir sin grabar?',
+  exitConfirmDesc: 'Saldrás del editor sin iniciar la grabación. ¿Deseas continuar?',
+  exit: 'Salir',
+
   // Teleprompter
   play: 'Reproducir',
   pause: 'Pausar',
