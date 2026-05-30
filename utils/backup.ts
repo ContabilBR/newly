@@ -297,8 +297,8 @@ export async function exportScriptPackage(
 
 // ─── Import ───────────────────────────────────────────────────────────────────
 
-export async function parseImportFile(uri: string): Promise<ParsedImport> {
-  console.log('[Backup] parseImportFile called for uri:', uri);
+export async function parseImportFile(uri: string, forceText: boolean = false): Promise<ParsedImport> {
+  console.log('[Backup] parseImportFile called for uri:', uri, 'forceText:', forceText);
   let raw: string;
   try {
     raw = await FileSystem.readAsStringAsync(uri);
@@ -314,9 +314,9 @@ export async function parseImportFile(uri: string): Promise<ParsedImport> {
     throw e;
   }
 
-  // Detect if it's a PromptRoll/PromptFlow JSON file
+  // Detect if it's a PromptRoll/PromptFlow JSON file — but ONLY if not forced to text
   const trimmed = raw.trim();
-  if (trimmed.startsWith('{')) {
+  if (!forceText && trimmed.startsWith('{')) {
     let parsed: any;
     try {
       parsed = JSON.parse(trimmed);
