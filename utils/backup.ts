@@ -250,6 +250,56 @@ export async function exportBundle(scripts: { title: string; content: string; la
   console.log('[Backup] Bundle share sheet opened, lastBackupAt updated');
 }
 
+export async function exportAllScriptsAsZip(
+  scripts: { title: string; content: string }[],
+): Promise<void> {
+  console.log('[Backup] exportAllScriptsAsZip called with', scripts.length, 'scripts');
+  if (scripts.length === 0) {
+    throw new Error('NO_SCRIPTS');
+  }
+
+  // Lazy import to avoid loading JSZip (~100KB) when not needed
+  const JSZip = (await import('jszip')).default;
+  const zip = new JSZip();
+
+  // Track filename collisions: same sanitized title gets " (2)", " (3)" suffix
+  const seen = new Map<string, number>();
+  for (const s of scripts) {
+    const baseRaw = sanitizeFilename(s.title) || 'untitled';
+    const key = baseRaw.toLowerCase();
+    const count = seen.get(key) ?? 0;
+    seen.set(key, count + 1);
+    const finalName = count === 0 ? `${baseRaw}.txt` : `${baseRaw} (${count + 1}).txt`;
+    zip.file(finalName, s.content);
+    console.log('[Backup] zip entry:', finalName);
+  }
+
+  const dateStr = getTodayDateString();
+  const zipFilename = `promptroll-scripts-${dateStr}.zip`;
+
+  if (Platform.OS === 'web') {
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = zipFilename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    console.log('[Backup] zip web download triggered:', zipFilename);
+    return;
+  }
+
+  // Mobile: write base64 to cache then open share sheet
+  const base64 = await zip.generateAsync({ type: 'base64' });
+  const uri = (FileSystem.cacheDirectory ?? '') + zipFilename;
+  await FileSystem.writeAsStringAsync(uri, base64, { encoding: FileSystem.EncodingType.Base64 });
+  console.log('[Backup] zip file written to cache:', uri);
+  await shareFile(uri, 'application/zip', 'public.zip-archive', zipFilename);
+  console.log('[Backup] zip share sheet opened');
+}
+
 // ─── Package export (script + takes) ─────────────────────────────────────────
 
 /**

@@ -31,7 +31,7 @@ import {
   Package,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import * as DocumentPicker from 'expo-document-picker';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
@@ -39,7 +39,7 @@ import { listScripts, createScript, updateScript, deleteScript, duplicateScript,
 import { Script } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import {
-  parseImportFile,
+  exportAllScriptsAsZip,
   exportScriptAsTxt,
   exportScriptAsPromptroll,
 } from '@/utils/backup';
@@ -270,60 +270,26 @@ export default function LibraryScreen() {
     }
   };
 
-  const handleImport = async () => {
-    console.log('[Library] Import button pressed');
+  const handleDownloadAll = async () => {
+    console.log('[Library] Download all scripts pressed');
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (scripts.length === 0) {
+      showToast(t('backup.downloadAllEmpty'), 'info');
+      return;
+    }
+    setImporting(true);
     try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['text/plain', 'application/json', '*/*'],
-        copyToCacheDirectory: true,
-      });
-
-      if (result.canceled) {
-        console.log('[Library] Import cancelled by user');
-        return;
-      }
-
-      const file = result.assets[0];
-      console.log('[Library] Import file selected:', file.name, file.mimeType);
-      setImporting(true);
-
-      const parsed = await parseImportFile(file.uri, false, file.name);
-      console.log('[Library] Parsed import file, scripts:', parsed.scripts.length);
-
-      const created: Script[] = [];
-      for (const s of parsed.scripts) {
-        console.log('[Library] Creating imported script via scriptStore:', s.title);
-        const script = await createScript({
-          title: s.title,
-          content: s.content,
-          language: s.language,
-        });
-        created.push(script);
-      }
-
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      setScripts((prev) => [...created, ...prev]);
-      const successMsg = t('backup.importSuccess', { count: created.length });
-      showToast(successMsg, 'success');
-      console.log('[Library] Import complete, created', created.length, 'scripts');
+      await exportAllScriptsAsZip(
+        scripts.map((s) => ({ title: s.title, content: s.content })),
+      );
+      showToast(t('backup.downloadAllSuccess', { count: scripts.length }), 'success');
+      console.log('[Library] Download all complete');
     } catch (err: any) {
-      console.error('[Library] Import failed:', err);
-      if (err && typeof err === 'object' && 'code' in err) {
-        const code = err.code as string;
-        if (code === 'FILE_UNAVAILABLE') {
-          showToast(t('backup.errorFileUnavailable'), 'error');
-        } else if (code === 'EMPTY') {
-          showToast(t('backup.errorEmpty'), 'error');
-        } else if (code === 'CORRUPTED') {
-          showToast(t('backup.errorCorrupted'), 'error');
-        } else {
-          showToast(t('backup.errorInvalid'), 'error');
-        }
-      } else if (err?.message?.includes('Sharing unavailable')) {
+      console.error('[Library] Download all failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
         showToast(t('backup.errorShareUnavailable'), 'error');
       } else {
-        showToast(t('backup.errorInvalid'), 'error');
+        showToast(t('backup.downloadAllError'), 'error');
       }
     } finally {
       setImporting(false);
@@ -503,9 +469,9 @@ export default function LibraryScreen() {
           <Text style={{ fontSize: 26, fontWeight: '800', color: '#fff', letterSpacing: -0.5, flex: 1 }}>
             {t('myScripts')}
           </Text>
-          {/* Import button */}
+          {/* Download all as zip button */}
           <AnimatedPressable
-            onPress={handleImport}
+            onPress={handleDownloadAll}
             style={{
               width: 40,
               height: 40,
