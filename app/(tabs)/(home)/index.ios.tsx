@@ -54,7 +54,7 @@ export default function HomeScreen() {
 
   const handleOpenScript = useCallback((scriptId: string) => {
     console.log('[HomeScreen] Recent script pressed:', scriptId);
-    router.push(`/teleprompter/${scriptId}`);
+    router.push({ pathname: '/editor', params: { id: scriptId } });
   }, [router]);
 
   const handleFeatureCardPress = useCallback((index: number) => {
