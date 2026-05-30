@@ -122,6 +122,7 @@ export default {
   'backup.errorInvalid': 'Este archivo no es un guion o copia de seguridad válido',
   'backup.errorCorrupted': 'El archivo de copia parece dañado',
   'backup.errorEmpty': 'El archivo está vacío',
+  'backup.errorExportFailed': 'Error al exportar. Inténtalo de nuevo.',
   'backup.errorShareUnavailable': 'Compartir no está disponible en este dispositivo',
   'backup.errorFileUnavailable': 'El archivo no está disponible. Verifica que se haya descargado del almacenamiento en la nube.',
   'backup.errorUnsupportedFormat': 'Solo se admiten archivos .txt y .md.',

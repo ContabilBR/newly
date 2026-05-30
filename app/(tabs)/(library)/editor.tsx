@@ -303,7 +303,7 @@ export default function EditorScreen() {
       if (err?.message?.includes('Sharing unavailable')) {
         showToast(t('backup.errorShareUnavailable'), 'error');
       } else {
-        showToast(t('backup.errorInvalid'), 'error');
+        showToast(t('backup.errorExportFailed'), 'error');
       }
     }
   };
@@ -323,7 +323,7 @@ export default function EditorScreen() {
       if (err?.message?.includes('Sharing unavailable')) {
         showToast(t('backup.errorShareUnavailable'), 'error');
       } else {
-        showToast(t('backup.errorInvalid'), 'error');
+        showToast(t('backup.errorExportFailed'), 'error');
       }
     }
   };

@@ -122,6 +122,7 @@ export default {
   'backup.errorInvalid': 'Este arquivo não é um roteiro ou backup válido',
   'backup.errorCorrupted': 'O arquivo de backup parece corrompido',
   'backup.errorEmpty': 'O arquivo está vazio',
+  'backup.errorExportFailed': 'Falha ao exportar. Tente novamente.',
   'backup.errorShareUnavailable': 'Compartilhamento indisponível neste dispositivo',
   'backup.errorFileUnavailable': 'O arquivo não está disponível. Verifique se ele foi baixado do armazenamento em nuvem.',
   'backup.errorUnsupportedFormat': 'Apenas arquivos .txt e .md são suportados.',

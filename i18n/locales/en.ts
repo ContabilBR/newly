@@ -122,6 +122,7 @@ export default {
   'backup.errorInvalid': "This file isn't a valid script or backup",
   'backup.errorCorrupted': 'The backup file looks corrupted',
   'backup.errorEmpty': 'The file is empty',
+  'backup.errorExportFailed': 'Export failed. Please try again.',
   'backup.errorShareUnavailable': "Sharing isn't available on this device",
   'backup.errorFileUnavailable': "The file isn't available. Make sure it's downloaded from cloud storage.",
   'backup.errorUnsupportedFormat': 'Only .txt and .md files are supported.',

@@ -127,7 +127,9 @@ async function shareFile(uri: string, mimeType: string, UTI: string, filename?: 
   if (Platform.OS === 'web') {
     console.log('[Backup] Web platform detected, triggering browser download for:', uri);
     // Read the file content back and trigger a browser download
-    const content = await FileSystem.readAsStringAsync(uri);
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error(`fetch failed: ${response.status}`);
+    const content = await response.text();
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');

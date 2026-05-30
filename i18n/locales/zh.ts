@@ -122,6 +122,7 @@ export default {
   'backup.errorInvalid': '此文件不是有效的脚本或备份',
   'backup.errorCorrupted': '备份文件似乎已损坏',
   'backup.errorEmpty': '文件为空',
+  'backup.errorExportFailed': '导出失败，请重试。',
   'backup.errorShareUnavailable': '此设备不支持分享',
   'backup.errorFileUnavailable': '文件不可用。请确认已从云存储下载。',
   'backup.errorUnsupportedFormat': '仅支持 .txt 和 .md 文件。',

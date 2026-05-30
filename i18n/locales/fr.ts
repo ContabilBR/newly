@@ -122,6 +122,7 @@ export default {
   'backup.errorInvalid': 'Ce fichier n\'est pas un script ou une sauvegarde valide',
   'backup.errorCorrupted': 'Le fichier de sauvegarde semble corrompu',
   'backup.errorEmpty': 'Le fichier est vide',
+  'backup.errorExportFailed': "L'exportation a échoué. Veuillez réessayer.",
   'backup.errorShareUnavailable': 'Le partage n\'est pas disponible sur cet appareil',
   'backup.errorFileUnavailable': "Le fichier n'est pas disponible. Vérifiez qu'il a été téléchargé depuis le stockage cloud.",
   'backup.errorUnsupportedFormat': 'Seuls les fichiers .txt et .md sont pris en charge.',
