@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   Modal,
-  Alert,
   Platform,
   TextInput,
   ActivityIndicator,
@@ -100,6 +99,10 @@ export default function TakesGalleryScreen() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [exportingPackage, setExportingPackage] = useState(false);
+
+  // Delete confirm modals
+  const [deleteSheetTake, setDeleteSheetTake] = useState<Take | null>(null);
+  const [showDeleteSelectedConfirm, setShowDeleteSelectedConfirm] = useState(false);
 
 
 
@@ -264,29 +267,22 @@ export default function TakesGalleryScreen() {
     console.log('[TakesGallery] Delete take pressed:', takeToDelete.id);
     closeSheet();
     setTimeout(() => {
-      Alert.alert(
-        t('deleteTakeConfirm'),
-        t('deleteTakeConfirmDesc'),
-        [
-          { text: t('cancel'), style: 'cancel' },
-          {
-            text: t('deleteTake'),
-            style: 'destructive',
-            onPress: async () => {
-              console.log('[TakesGallery] Delete confirmed:', takeToDelete.id);
-              try {
-                await deleteTake(takeToDelete.id);
-                showToast(t('takeDeleted'), 'success');
-                loadData(true);
-              } catch (err) {
-                console.error('[TakesGallery] Delete failed:', err);
-                showToast(t('takeDeleteError'), 'error');
-              }
-            },
-          },
-        ]
-      );
+      setDeleteSheetTake(takeToDelete);
     }, 300);
+  };
+
+  const confirmDeleteSheet = async () => {
+    if (!deleteSheetTake) return;
+    console.log('[TakesGallery] Delete confirmed:', deleteSheetTake.id);
+    setDeleteSheetTake(null);
+    try {
+      await deleteTake(deleteSheetTake.id);
+      showToast(t('takeDeleted'), 'success');
+      loadData(true);
+    } catch (err) {
+      console.error('[TakesGallery] Delete failed:', err);
+      showToast(t('takeDeleteError'), 'error');
+    }
   };
 
   // ─── Multi-select ────────────────────────────────────────────────────────────
@@ -352,39 +348,31 @@ export default function TakesGalleryScreen() {
 
   const handleDeleteSelected = () => {
     if (selectedIds.size === 0) return;
+    console.log('[TakesGallery] Delete selected pressed, count:', selectedIds.size);
+    setShowDeleteSelectedConfirm(true);
+  };
+
+  const confirmDeleteSelected = async () => {
     const count = selectedIds.size;
-    console.log('[TakesGallery] Delete selected pressed, count:', count);
-    Alert.alert(
-      t('deleteSelected'),
-      t('deleteSelectedConfirm', { count }),
-      [
-        { text: t('cancel'), style: 'cancel' },
-        {
-          text: t('deleteSelected'),
-          style: 'destructive',
-          onPress: async () => {
-            console.log('[TakesGallery] Delete selected confirmed, count:', count);
-            const ids = Array.from(selectedIds);
-            let failed = 0;
-            for (const id of ids) {
-              try {
-                await deleteTake(id);
-              } catch (err) {
-                console.error('[TakesGallery] Delete failed for:', id, err);
-                failed++;
-              }
-            }
-            if (failed > 0) {
-              showToast(t('takeDeleteError'), 'error');
-            } else {
-              showToast(t('takeDeleted'), 'success');
-            }
-            exitSelectMode();
-            loadData(true);
-          },
-        },
-      ]
-    );
+    console.log('[TakesGallery] Delete selected confirmed, count:', count);
+    setShowDeleteSelectedConfirm(false);
+    const ids = Array.from(selectedIds);
+    let failed = 0;
+    for (const id of ids) {
+      try {
+        await deleteTake(id);
+      } catch (err) {
+        console.error('[TakesGallery] Delete failed for:', id, err);
+        failed++;
+      }
+    }
+    if (failed > 0) {
+      showToast(t('takeDeleteError'), 'error');
+    } else {
+      showToast(t('takeDeleted'), 'success');
+    }
+    exitSelectMode();
+    loadData(true);
   };
 
   // ─── Render ──────────────────────────────────────────────────────────────────
@@ -635,6 +623,108 @@ export default function TakesGalleryScreen() {
             <SheetAction icon={<Trash2 size={20} color={C.danger} />} label={t('deleteTake')} onPress={handleDeleteSheet} C={C} danger />
           </View>
         </TouchableOpacity>
+      </Modal>
+
+      {/* Delete Sheet Take Confirm Modal */}
+      <Modal
+        visible={!!deleteSheetTake}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteSheetTake(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{
+            backgroundColor: C.surface,
+            borderRadius: 20,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
+              {t('deleteTakeConfirm')}
+            </Text>
+            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
+              {t('deleteTakeConfirmDesc')}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <AnimatedPressable onPress={() => setDeleteSheetTake(null)} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: C.border,
+                }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>{t('cancel')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={confirmDeleteSheet} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.danger,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('deleteTake')}</Text>
+                </View>
+              </AnimatedPressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Delete Selected Confirm Modal */}
+      <Modal
+        visible={showDeleteSelectedConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteSelectedConfirm(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{
+            backgroundColor: C.surface,
+            borderRadius: 20,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
+              {t('deleteSelected')}
+            </Text>
+            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
+              {t('deleteSelectedConfirm', { count: selectedIds.size })}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <AnimatedPressable onPress={() => setShowDeleteSelectedConfirm(false)} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: C.border,
+                }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>{t('cancel')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={confirmDeleteSelected} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.danger,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('deleteSelected')}</Text>
+                </View>
+              </AnimatedPressable>
+            </View>
+          </View>
+        </View>
       </Modal>
 
       {/* Rename modal */}

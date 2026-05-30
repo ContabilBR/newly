@@ -3,7 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Alert,
+  Modal,
   Platform,
   ActivityIndicator,
   useColorScheme,
@@ -56,6 +56,7 @@ export default function ReviewTakeScreen() {
   const [savedToGallery, setSavedToGallery] = useState(false);
   const [mirrorOutput, setMirrorOutput] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
 
 
@@ -128,30 +129,22 @@ export default function ReviewTakeScreen() {
 
   const handleDiscard = useCallback(() => {
     console.log('[ReviewTake] Discard button pressed, takeId:', takeId);
-    Alert.alert(
-      t('discardConfirm'),
-      t('discardConfirmDesc'),
-      [
-        { text: t('cancel'), style: 'cancel' },
-        {
-          text: t('discardTake'),
-          style: 'destructive',
-          onPress: async () => {
-            console.log('[ReviewTake] Discard confirmed, deleting take:', takeId);
-            try {
-              await deleteTake(takeId);
-              showToast(t('takeDiscarded'), 'success');
-              if (router.canGoBack()) {
-                router.back();
-              }
-            } catch (err) {
-              console.error('[ReviewTake] Delete take failed:', err);
-              showToast(t('takeDeleteError'), 'error');
-            }
-          },
-        },
-      ]
-    );
+    setShowDiscardConfirm(true);
+  }, [takeId]);
+
+  const confirmDiscard = useCallback(async () => {
+    console.log('[ReviewTake] Discard confirmed, deleting take:', takeId);
+    setShowDiscardConfirm(false);
+    try {
+      await deleteTake(takeId);
+      showToast(t('takeDiscarded'), 'success');
+      if (router.canGoBack()) {
+        router.back();
+      }
+    } catch (err) {
+      console.error('[ReviewTake] Delete take failed:', err);
+      showToast(t('takeDeleteError'), 'error');
+    }
   }, [takeId, router, showToast, t]);
 
   const handleShare = useCallback(async () => {
@@ -249,6 +242,57 @@ export default function ReviewTakeScreen() {
         <Text style={styles.headerTitle} numberOfLines={1}>{t('reviewTake')}</Text>
         <View style={{ width: 40 }} />
       </View>
+
+      {/* Discard Confirm Modal */}
+      <Modal
+        visible={showDiscardConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDiscardConfirm(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{
+            backgroundColor: C.surface,
+            borderRadius: 20,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
+              {t('discardConfirm')}
+            </Text>
+            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
+              {t('discardConfirmDesc')}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <AnimatedPressable onPress={() => setShowDiscardConfirm(false)} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: C.border,
+                }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>{t('cancel')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={confirmDiscard} style={{ flex: 1 }}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.danger,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('discardTake')}</Text>
+                </View>
+              </AnimatedPressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
         {/* Video player */}
