@@ -288,7 +288,7 @@ export default function LibraryScreen() {
       console.log('[Library] Import file selected:', file.name, file.mimeType);
       setImporting(true);
 
-      const parsed = await parseImportFile(file.uri);
+      const parsed = await parseImportFile(file.uri, false, file.name);
       console.log('[Library] Parsed import file, scripts:', parsed.scripts.length);
 
       const created: Script[] = [];

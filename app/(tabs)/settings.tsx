@@ -151,7 +151,7 @@ export default function SettingsScreen() {
         showToast(t('backup.errorUnsupportedFormat'), 'error');
         return;
       }
-      const parsed = await parseImportFile(file.uri, true);
+      const parsed = await parseImportFile(file.uri, true, file.name);
       console.log('[Settings] Parsed import file, scripts:', parsed.scripts.length);
       for (const s of parsed.scripts) {
         await createScript({ title: s.title, content: s.content, language: s.language });

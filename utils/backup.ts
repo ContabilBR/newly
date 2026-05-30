@@ -297,7 +297,7 @@ export async function exportScriptPackage(
 
 // ─── Import ───────────────────────────────────────────────────────────────────
 
-export async function parseImportFile(uri: string, forceText: boolean = false): Promise<ParsedImport> {
+export async function parseImportFile(uri: string, forceText: boolean = false, originalFilename?: string): Promise<ParsedImport> {
   console.log('[Backup] parseImportFile called for uri:', uri, 'forceText:', forceText);
   let raw: string;
   try {
@@ -364,11 +364,10 @@ export async function parseImportFile(uri: string, forceText: boolean = false): 
     return { scripts, type: parsed.type === 'bundle' ? 'bundle' : 'single' };
   }
 
-  // Treat as plain text — derive title from URI filename
-  const uriParts = uri.split('/');
-  const rawFilename = uriParts[uriParts.length - 1] ?? 'Imported Script';
-  const title = rawFilename.replace(/\.[^.]+$/, '') || 'Imported Script';
-  console.log('[Backup] Treating as plain text, title:', title);
+  // Treat as plain text — derive title from filename
+  const filenameSource = originalFilename || (uri.split('/').pop() ?? '');
+  const title = filenameSource.replace(/\.[^.]+$/, '') || 'Imported Script';
+  console.log('[Backup] Treating as plain text, title:', title, '(from filename:', filenameSource, ')');
   return {
     scripts: [{ title, content: raw, language: 'en' }],
     type: 'single',
