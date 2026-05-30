@@ -107,9 +107,7 @@ export default {
 
   // Sauvegarde
   'backup.section': 'Sauvegarde',
-  'backup.backupAll': 'Sauvegarder tous les scripts',
-  'backup.lastBackup': 'Dernière sauvegarde : {{when}}',
-  'backup.never': 'Jamais',
+
   'backup.export': 'Exporter',
   'backup.import': 'Importer',
   'backup.exportAsTxt': 'Texte brut (.txt)',
@@ -120,9 +118,7 @@ export default {
   'backup.downloadAllEmpty': 'Aucun script à télécharger',
   'backup.downloadAllError': "Impossible de générer le zip. Veuillez réessayer.",
   'backup.downloadAllZip': 'Télécharger tout en zip',
-  'backup.backupAllSubtitle': 'Sauvegarde restaurable (.promptroll)',
   'backup.downloadAllZipSubtitle': "Fichiers texte pour usage hors de l'app",
-  'backup.bundleSuccess': 'Sauvegarde prête à enregistrer',
   'backup.importSuccess': '{{count}} script(s) importé(s)',
   'backup.importEmpty': 'Rien à sauvegarder pour l\'instant',
   'backup.errorInvalid': 'Ce fichier n\'est pas un script ou une sauvegarde valide',

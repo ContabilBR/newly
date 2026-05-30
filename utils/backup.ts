@@ -1,44 +1,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-const LAST_BACKUP_KEY = 'promptroll.lastBackupAt';
 
-// ─── Legacy key migration ─────────────────────────────────────────────────────
-
-const BACKUP_MIGRATION_FLAG = 'promptroll.lastBackupMigrated';
-
-/**
- * Migrate lastBackupAt from the old promptflow.lastBackupAt key.
- * Runs once per install.
- */
-async function migrateBackupKey(): Promise<void> {
-  try {
-    const already = await AsyncStorage.getItem(BACKUP_MIGRATION_FLAG);
-    if (already) return;
-
-    const OLD_KEY = 'promptflow.lastBackupAt';
-    const [newVal, oldVal] = await Promise.all([
-      AsyncStorage.getItem(LAST_BACKUP_KEY),
-      AsyncStorage.getItem(OLD_KEY),
-    ]);
-
-    if (!newVal && oldVal) {
-      console.log('[Backup] migrating promptflow.lastBackupAt → promptroll.lastBackupAt');
-      await AsyncStorage.setItem(LAST_BACKUP_KEY, oldVal);
-      await AsyncStorage.removeItem(OLD_KEY);
-      console.log('[Backup] lastBackupAt migration complete');
-    }
-
-    await AsyncStorage.setItem(BACKUP_MIGRATION_FLAG, '1');
-  } catch (err) {
-    console.warn('[Backup] migrateBackupKey failed:', err);
-  }
-}
-
-// Run migration at module load
-migrateBackupKey();
 
 // Max package size: 100 MB in bytes
 const MAX_PACKAGE_BYTES = 100 * 1024 * 1024;
@@ -218,37 +182,6 @@ export async function exportScriptAsPromptroll(script: { title: string; content:
   console.log('[Backup] .promptroll share sheet opened');
 }
 
-export async function exportBundle(scripts: { title: string; content: string; language?: string }[]): Promise<void> {
-  console.log('[Backup] exportBundle called with', scripts.length, 'scripts');
-  const dateStr = getTodayDateString();
-  const filename = `promptroll-backup-${dateStr}.promptroll`;
-  const payload: PromptRollFile = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    type: 'bundle',
-    app: 'PromptRoll',
-    scripts: scripts.map((s) => ({
-      title: s.title,
-      content: s.content,
-      language: s.language ?? 'en',
-    })),
-  };
-  const json = JSON.stringify(payload, null, 2);
-
-  if (Platform.OS === 'web') {
-    triggerWebDownload(json, filename, 'application/json');
-    await setLastBackupAt(new Date().toISOString());
-    console.log('[Backup] Bundle web download triggered, lastBackupAt updated');
-    return;
-  }
-
-  const uri = (FileSystem.cacheDirectory ?? '') + filename;
-  await FileSystem.writeAsStringAsync(uri, json);
-  console.log('[Backup] Bundle file written to cache:', uri);
-  await shareFile(uri, 'application/json', 'public.json', filename);
-  await setLastBackupAt(new Date().toISOString());
-  console.log('[Backup] Bundle share sheet opened, lastBackupAt updated');
-}
 
 export async function exportAllScriptsAsZip(
   scripts: { title: string; content: string }[],
@@ -467,20 +400,4 @@ export async function parseImportFile(uri: string, forceText: boolean = false, o
   };
 }
 
-// ─── Last backup timestamp ────────────────────────────────────────────────────
 
-export async function getLastBackupAt(): Promise<string | null> {
-  try {
-    return await AsyncStorage.getItem(LAST_BACKUP_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export async function setLastBackupAt(isoString: string): Promise<void> {
-  try {
-    await AsyncStorage.setItem(LAST_BACKUP_KEY, isoString);
-  } catch (err) {
-    console.error('[Backup] Failed to set lastBackupAt:', err);
-  }
-}

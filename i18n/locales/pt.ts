@@ -107,9 +107,7 @@ export default {
 
   // Backup
   'backup.section': 'Backup',
-  'backup.backupAll': 'Fazer backup de todos os roteiros',
-  'backup.lastBackup': 'Último backup: {{when}}',
-  'backup.never': 'Nunca',
+
   'backup.export': 'Exportar',
   'backup.import': 'Importar',
   'backup.exportAsTxt': 'Texto simples (.txt)',
@@ -120,9 +118,7 @@ export default {
   'backup.downloadAllEmpty': 'Nenhum roteiro para baixar',
   'backup.downloadAllError': 'Não foi possível gerar o zip. Tente novamente.',
   'backup.downloadAllZip': 'Baixar todos como zip',
-  'backup.backupAllSubtitle': 'Backup restaurável (.promptroll)',
   'backup.downloadAllZipSubtitle': 'Arquivos de texto para usar fora do app',
-  'backup.bundleSuccess': 'Backup pronto para salvar',
   'backup.importSuccess': '{{count}} roteiro(s) importado(s)',
   'backup.importEmpty': 'Nada para fazer backup ainda',
   'backup.errorInvalid': 'Este arquivo não é um roteiro ou backup válido',

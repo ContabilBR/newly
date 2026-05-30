@@ -107,9 +107,7 @@ export default {
 
   // 备份
   'backup.section': '备份',
-  'backup.backupAll': '备份所有脚本',
-  'backup.lastBackup': '上次备份：{{when}}',
-  'backup.never': '从未',
+
   'backup.export': '导出',
   'backup.import': '导入',
   'backup.exportAsTxt': '纯文本 (.txt)',
@@ -120,9 +118,7 @@ export default {
   'backup.downloadAllEmpty': '没有脚本可下载',
   'backup.downloadAllError': '无法生成 zip，请重试。',
   'backup.downloadAllZip': '下载全部为 zip',
-  'backup.backupAllSubtitle': '可恢复备份 (.promptroll)',
   'backup.downloadAllZipSubtitle': '纯文本文件，用于应用外使用',
-  'backup.bundleSuccess': '备份已准备好保存',
   'backup.importSuccess': '已导入 {{count}} 个脚本',
   'backup.importEmpty': '暂无内容可备份',
   'backup.errorInvalid': '此文件不是有效的脚本或备份',

@@ -107,9 +107,7 @@ export default {
 
   // Backup
   'backup.section': 'Copia de seguridad',
-  'backup.backupAll': 'Hacer copia de seguridad de todos los guiones',
-  'backup.lastBackup': 'Última copia: {{when}}',
-  'backup.never': 'Nunca',
+
   'backup.export': 'Exportar',
   'backup.import': 'Importar',
   'backup.exportAsTxt': 'Texto sin formato (.txt)',
@@ -120,9 +118,7 @@ export default {
   'backup.downloadAllEmpty': 'No hay guiones para descargar',
   'backup.downloadAllError': 'No se pudo generar el zip. Inténtalo de nuevo.',
   'backup.downloadAllZip': 'Descargar todos como zip',
-  'backup.backupAllSubtitle': 'Copia restaurable (.promptroll)',
   'backup.downloadAllZipSubtitle': 'Archivos de texto para usar fuera de la app',
-  'backup.bundleSuccess': 'Copia lista para guardar',
   'backup.importSuccess': '{{count}} guion(es) importado(s)',
   'backup.importEmpty': 'Nada que respaldar todavía',
   'backup.errorInvalid': 'Este archivo no es un guion o copia de seguridad válido',

@@ -107,22 +107,18 @@ export default {
 
   // Backup
   'backup.section': 'Backup',
-  'backup.backupAll': 'Back up all scripts',
-  'backup.lastBackup': 'Last backup: {{when}}',
-  'backup.never': 'Never',
+
   'backup.export': 'Export',
   'backup.import': 'Import',
   'backup.exportAsTxt': 'Plain text (.txt)',
   'backup.exportAsPromptroll': 'PromptRoll file (.promptroll)',
   'backup.exportTitle': 'Export script',
   'backup.exportSuccess': 'Script exported',
-  'backup.bundleSuccess': 'Backup ready to save',
   'backup.importSuccess': 'Imported {{count}} script(s)',
   'backup.downloadAllSuccess': 'Downloaded {{count}} script(s) as zip',
   'backup.downloadAllEmpty': 'No scripts to download',
   'backup.downloadAllError': 'Could not generate zip. Please try again.',
   'backup.downloadAllZip': 'Download all as zip',
-  'backup.backupAllSubtitle': 'Restorable backup (.promptroll)',
   'backup.downloadAllZipSubtitle': 'Plain text files for use outside the app',
   'backup.importEmpty': 'Nothing to back up yet',
   'backup.errorInvalid': "This file isn't a valid script or backup",
