@@ -367,23 +367,29 @@ export default function EditorScreen() {
       >
         <AnimatedPressable onPress={() => {
           console.log('[Editor] Exit button pressed — asking confirmation');
-          Alert.alert(
-            'Sair sem gravar?',
-            'Você vai sair do editor sem iniciar a gravação. Deseja continuar?',
-            [
-              { text: 'Cancelar', style: 'cancel' },
-              {
-                text: 'Sair',
-                style: 'destructive',
-                onPress: () => {
-                  console.log('[Editor] Exit confirmed — leaving editor');
-                  if (saveTimer.current) clearTimeout(saveTimer.current);
-                  saveScript();
-                  router.back();
-                },
-              },
-            ]
-          );
+          const doExit = () => {
+            console.log('[Editor] Exit confirmed — leaving editor');
+            if (saveTimer.current) clearTimeout(saveTimer.current);
+            saveScript();
+            router.back();
+          };
+          if (Platform.OS === 'web') {
+            // Pop-up nativo do navegador
+            const ok = typeof window !== 'undefined' && window.confirm(
+              'Sair sem gravar?\n\nVocê vai sair do editor sem iniciar a gravação. Deseja continuar?'
+            );
+            if (ok) doExit();
+          } else {
+            // Pop-up nativo do iOS/Android
+            Alert.alert(
+              'Sair sem gravar?',
+              'Você vai sair do editor sem iniciar a gravação. Deseja continuar?',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Sair', style: 'destructive', onPress: doExit },
+              ]
+            );
+          }
         }}>
           <View style={{
             width: 40,
