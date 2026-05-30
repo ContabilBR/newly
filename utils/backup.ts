@@ -153,9 +153,34 @@ async function shareFile(uri: string, mimeType: string, UTI: string, filename?: 
 
 // ─── Script exports ───────────────────────────────────────────────────────────
 
+/**
+ * Web-only: trigger a browser download from an in-memory string.
+ * Skips the FileSystem entirely (legacy cacheDirectory is null on web).
+ */
+function triggerWebDownload(content: string, filename: string, mimeType: string): void {
+  console.log('[Backup] triggerWebDownload:', filename, mimeType, 'bytes:', content.length);
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  // Slight delay before revoking — some browsers need the URL alive briefly
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  console.log('[Backup] Web download triggered for:', filename);
+}
+
 export async function exportScriptAsTxt(script: { title: string; content: string }): Promise<void> {
   console.log('[Backup] exportScriptAsTxt called for:', script.title);
   const filename = sanitizeFilename(script.title) + '.txt';
+
+  if (Platform.OS === 'web') {
+    triggerWebDownload(script.content, filename, 'text/plain;charset=utf-8');
+    return;
+  }
+
   const uri = (FileSystem.cacheDirectory ?? '') + filename;
   await FileSystem.writeAsStringAsync(uri, script.content);
   console.log('[Backup] TXT file written to cache:', uri);
@@ -166,7 +191,6 @@ export async function exportScriptAsTxt(script: { title: string; content: string
 export async function exportScriptAsPromptroll(script: { title: string; content: string; language?: string }): Promise<void> {
   console.log('[Backup] exportScriptAsPromptroll called for:', script.title);
   const filename = sanitizeFilename(script.title) + '.promptroll';
-  const uri = (FileSystem.cacheDirectory ?? '') + filename;
   const payload: PromptRollFile = {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -180,7 +204,15 @@ export async function exportScriptAsPromptroll(script: { title: string; content:
       },
     ],
   };
-  await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2));
+  const json = JSON.stringify(payload, null, 2);
+
+  if (Platform.OS === 'web') {
+    triggerWebDownload(json, filename, 'application/json');
+    return;
+  }
+
+  const uri = (FileSystem.cacheDirectory ?? '') + filename;
+  await FileSystem.writeAsStringAsync(uri, json);
   console.log('[Backup] .promptroll file written to cache:', uri);
   await shareFile(uri, 'application/json', 'public.json', filename);
   console.log('[Backup] .promptroll share sheet opened');
@@ -190,7 +222,6 @@ export async function exportBundle(scripts: { title: string; content: string; la
   console.log('[Backup] exportBundle called with', scripts.length, 'scripts');
   const dateStr = getTodayDateString();
   const filename = `promptroll-backup-${dateStr}.promptroll`;
-  const uri = (FileSystem.cacheDirectory ?? '') + filename;
   const payload: PromptRollFile = {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -202,7 +233,17 @@ export async function exportBundle(scripts: { title: string; content: string; la
       language: s.language ?? 'en',
     })),
   };
-  await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2));
+  const json = JSON.stringify(payload, null, 2);
+
+  if (Platform.OS === 'web') {
+    triggerWebDownload(json, filename, 'application/json');
+    await setLastBackupAt(new Date().toISOString());
+    console.log('[Backup] Bundle web download triggered, lastBackupAt updated');
+    return;
+  }
+
+  const uri = (FileSystem.cacheDirectory ?? '') + filename;
+  await FileSystem.writeAsStringAsync(uri, json);
   console.log('[Backup] Bundle file written to cache:', uri);
   await shareFile(uri, 'application/json', 'public.json', filename);
   await setLastBackupAt(new Date().toISOString());
