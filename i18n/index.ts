@@ -6,6 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import en from './locales/en';
 import pt from './locales/pt';
 import es from './locales/es';
+import fr from './locales/fr';
+import zh from './locales/zh';
 
 const LANGUAGE_KEY = 'promptroll_language';
 const OLD_LANGUAGE_KEY = 'promptflow_language';
@@ -34,13 +36,13 @@ export async function setStoredLanguage(lang: string): Promise<void> {
 }
 
 const deviceLocale = Localization.getLocales()[0]?.languageCode ?? 'en';
-const supportedLocales = ['en', 'pt', 'es'];
+const supportedLocales = ['en', 'pt', 'es', 'fr', 'zh'];
 const fallbackLng = supportedLocales.includes(deviceLocale) ? deviceLocale : 'en';
 
 i18n
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: en }, pt: { translation: pt }, es: { translation: es } },
+    resources: { en: { translation: en }, pt: { translation: pt }, es: { translation: es }, fr: { translation: fr }, zh: { translation: zh } },
     lng: fallbackLng,
     fallbackLng: 'en',
     interpolation: { escapeValue: false },
