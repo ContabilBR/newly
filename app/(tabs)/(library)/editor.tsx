@@ -10,7 +10,6 @@ import {
   ActivityIndicator,
   useColorScheme,
   Modal,
-  Alert,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,6 +85,7 @@ export default function EditorScreen() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showExportSheet, setShowExportSheet] = useState(false);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSaving = useRef(false);
@@ -286,56 +286,46 @@ export default function EditorScreen() {
     // Save first so exported content matches what's stored
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await saveScript();
+    setShowExportSheet(true);
+  };
 
-    const exportTitle = latestTitle.current || t('untitledScript');
-    const exportContent = latestContent.current;
-    const exportLanguage = latestLanguage.current;
+  const doExportTxt = async () => {
+    console.log('[Editor] Export as TXT selected');
+    setShowExportSheet(false);
+    try {
+      await exportScriptAsTxt({
+        title: latestTitle.current || t('untitledScript'),
+        content: latestContent.current,
+      });
+      showToast(t('backup.exportSuccess'), 'success');
+    } catch (err: any) {
+      console.error('[Editor] Export TXT failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.errorInvalid'), 'error');
+      }
+    }
+  };
 
-    Alert.alert(
-      t('backup.exportTitle'),
-      undefined,
-      [
-        {
-          text: t('backup.exportAsTxt'),
-          onPress: async () => {
-            console.log('[Editor] Export as TXT selected');
-            try {
-              await exportScriptAsTxt({ title: exportTitle, content: exportContent });
-              showToast(t('backup.exportSuccess'), 'success');
-            } catch (err: any) {
-              console.error('[Editor] Export TXT failed:', err);
-              if (err?.message?.includes('Sharing unavailable')) {
-                showToast(t('backup.errorShareUnavailable'), 'error');
-              } else {
-                showToast(t('backup.errorInvalid'), 'error');
-              }
-            }
-          },
-        },
-        {
-          text: t('backup.exportAsPromptroll'),
-          onPress: async () => {
-            console.log('[Editor] Export as .promptroll selected');
-            try {
-              await exportScriptAsPromptroll({
-                title: exportTitle,
-                content: exportContent,
-                language: exportLanguage,
-              });
-              showToast(t('backup.exportSuccess'), 'success');
-            } catch (err: any) {
-              console.error('[Editor] Export .promptroll failed:', err);
-              if (err?.message?.includes('Sharing unavailable')) {
-                showToast(t('backup.errorShareUnavailable'), 'error');
-              } else {
-                showToast(t('backup.errorInvalid'), 'error');
-              }
-            }
-          },
-        },
-        { text: t('cancel'), style: 'cancel' },
-      ]
-    );
+  const doExportPromptroll = async () => {
+    console.log('[Editor] Export as .promptroll selected');
+    setShowExportSheet(false);
+    try {
+      await exportScriptAsPromptroll({
+        title: latestTitle.current || t('untitledScript'),
+        content: latestContent.current,
+        language: latestLanguage.current,
+      });
+      showToast(t('backup.exportSuccess'), 'success');
+    } catch (err: any) {
+      console.error('[Editor] Export .promptroll failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.errorInvalid'), 'error');
+      }
+    }
   };
 
   const selectedLang = LANGUAGE_OPTIONS.find((l) => l.code === language);
@@ -568,6 +558,65 @@ export default function EditorScreen() {
           </AnimatedPressable>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Export Sheet Modal */}
+      <Modal
+        visible={showExportSheet}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowExportSheet(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{
+            backgroundColor: C.surface,
+            borderRadius: 20,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 20 }}>
+              {t('backup.exportTitle')}
+            </Text>
+            <View style={{ gap: 12 }}>
+              <AnimatedPressable onPress={doExportTxt}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.primary,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('backup.exportAsTxt')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={doExportPromptroll}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.primary,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('backup.exportAsPromptroll')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={() => setShowExportSheet(false)}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: C.border,
+                }}>
+                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
+                </View>
+              </AnimatedPressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Exit Confirm Modal */}
       <Modal

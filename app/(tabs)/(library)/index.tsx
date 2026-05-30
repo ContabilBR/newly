@@ -12,7 +12,6 @@ import {
   LayoutAnimation,
   Platform,
   useColorScheme,
-  Alert,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -135,6 +134,7 @@ export default function LibraryScreen() {
   const [renameValue, setRenameValue] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exportSheetScript, setExportSheetScript] = useState<Script | null>(null);
   const [takesCountMap, setTakesCountMap] = useState<Record<string, number>>({});
 
   const filteredScripts = search.trim()
@@ -334,52 +334,48 @@ export default function LibraryScreen() {
     console.log('[Library] Export script pressed:', script.id, script.title);
     setShowMenu(false);
     setTimeout(() => {
-      Alert.alert(
-        t('backup.exportTitle'),
-        undefined,
-        [
-          {
-            text: t('backup.exportAsTxt'),
-            onPress: async () => {
-              console.log('[Library] Export as TXT selected for:', script.id);
-              try {
-                await exportScriptAsTxt({ title: script.title, content: script.content });
-                showToast(t('backup.exportSuccess'), 'success');
-              } catch (err: any) {
-                console.error('[Library] Export TXT failed:', err);
-                if (err?.message?.includes('Sharing unavailable')) {
-                  showToast(t('backup.errorShareUnavailable'), 'error');
-                } else {
-                  showToast(t('backup.errorInvalid'), 'error');
-                }
-              }
-            },
-          },
-          {
-            text: t('backup.exportAsPromptroll'),
-            onPress: async () => {
-              console.log('[Library] Export as .promptroll selected for:', script.id);
-              try {
-                await exportScriptAsPromptroll({
-                  title: script.title,
-                  content: script.content,
-                  language: script.language,
-                });
-                showToast(t('backup.exportSuccess'), 'success');
-              } catch (err: any) {
-                console.error('[Library] Export .promptroll failed:', err);
-                if (err?.message?.includes('Sharing unavailable')) {
-                  showToast(t('backup.errorShareUnavailable'), 'error');
-                } else {
-                  showToast(t('backup.errorInvalid'), 'error');
-                }
-              }
-            },
-          },
-          { text: t('cancel'), style: 'cancel' },
-        ]
-      );
-    }, 200);
+      setExportSheetScript(script);
+    }, 250);
+  };
+
+  const doExportSheetTxt = async () => {
+    const script = exportSheetScript;
+    if (!script) return;
+    console.log('[Library] Export as TXT selected for:', script.id);
+    setExportSheetScript(null);
+    try {
+      await exportScriptAsTxt({ title: script.title, content: script.content });
+      showToast(t('backup.exportSuccess'), 'success');
+    } catch (err: any) {
+      console.error('[Library] Export TXT failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.errorInvalid'), 'error');
+      }
+    }
+  };
+
+  const doExportSheetPromptroll = async () => {
+    const script = exportSheetScript;
+    if (!script) return;
+    console.log('[Library] Export as .promptroll selected for:', script.id);
+    setExportSheetScript(null);
+    try {
+      await exportScriptAsPromptroll({
+        title: script.title,
+        content: script.content,
+        language: script.language,
+      });
+      showToast(t('backup.exportSuccess'), 'success');
+    } catch (err: any) {
+      console.error('[Library] Export .promptroll failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.errorInvalid'), 'error');
+      }
+    }
   };
 
   const renderScript = ({ item, index }: { item: Script; index: number }) => {
@@ -731,6 +727,65 @@ export default function LibraryScreen() {
                 >
                   <Text style={{ color: '#fff', fontWeight: '700' }}>{t('save')}</Text>
                 </LinearGradient>
+              </AnimatedPressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Export Sheet Modal */}
+      <Modal
+        visible={!!exportSheetScript}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExportSheetScript(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{
+            backgroundColor: C.surface,
+            borderRadius: 20,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 20 }}>
+              {t('backup.exportTitle')}
+            </Text>
+            <View style={{ gap: 12 }}>
+              <AnimatedPressable onPress={doExportSheetTxt}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.primary,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('backup.exportAsTxt')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={doExportSheetPromptroll}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.primary,
+                }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('backup.exportAsPromptroll')}</Text>
+                </View>
+              </AnimatedPressable>
+              <AnimatedPressable onPress={() => setExportSheetScript(null)}>
+                <View style={{
+                  height: 48,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: C.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: C.border,
+                }}>
+                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
+                </View>
               </AnimatedPressable>
             </View>
           </View>
