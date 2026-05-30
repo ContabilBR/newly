@@ -65,7 +65,7 @@ export interface ParsedImport {
 }
 
 export interface ImportError {
-  code: 'INVALID_FILE' | 'EMPTY' | 'CORRUPTED';
+  code: 'INVALID_FILE' | 'EMPTY' | 'CORRUPTED' | 'FILE_UNAVAILABLE';
   message: string;
 }
 
@@ -302,8 +302,12 @@ export async function parseImportFile(uri: string, forceText: boolean = false): 
   let raw: string;
   try {
     raw = await FileSystem.readAsStringAsync(uri);
-  } catch (err) {
+  } catch (err: any) {
     console.error('[Backup] Failed to read file:', err);
+    if (err && typeof err === 'object' && err.code === 'ERR_UNAVAILABLE') {
+      const e: ImportError = { code: 'FILE_UNAVAILABLE', message: 'The file is not available. Make sure it has been downloaded from cloud storage.' };
+      throw e;
+    }
     const e: ImportError = { code: 'CORRUPTED', message: 'Could not read the file' };
     throw e;
   }

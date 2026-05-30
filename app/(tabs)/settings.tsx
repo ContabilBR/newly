@@ -162,7 +162,8 @@ export default function SettingsScreen() {
       console.error('[Settings] Import failed:', err);
       if (err && typeof err === 'object' && 'code' in err) {
         const code = err.code as string;
-        if (code === 'EMPTY') showToast(t('backup.errorEmpty'), 'error');
+        if (code === 'FILE_UNAVAILABLE') showToast(t('backup.errorFileUnavailable'), 'error');
+        else if (code === 'EMPTY') showToast(t('backup.errorEmpty'), 'error');
         else if (code === 'CORRUPTED') showToast(t('backup.errorCorrupted'), 'error');
         else showToast(t('backup.errorInvalid'), 'error');
       } else {
