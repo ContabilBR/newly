@@ -31,7 +31,7 @@ import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
 import { listScripts, createScript } from '@/utils/scriptStore';
-import { exportBundle, getLastBackupAt, parseImportFile } from '@/utils/backup';
+import { exportBundle, exportAllScriptsAsZip, getLastBackupAt, parseImportFile } from '@/utils/backup';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 
@@ -71,6 +71,7 @@ export default function SettingsScreen() {
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentLang, setCurrentLang] = useState(i18n.language);
   const [backingUp, setBackingUp] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
   const [importing, setImporting] = useState(false);
   const [lastBackupAt, setLastBackupAtState] = useState<string | null>(null);
 
@@ -125,6 +126,33 @@ export default function SettingsScreen() {
       }
     } finally {
       setBackingUp(false);
+    }
+  };
+
+  const handleDownloadAllZip = async () => {
+    console.log('[Settings] Download all as zip pressed');
+    if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setDownloadingZip(true);
+    try {
+      const scripts = await listScripts();
+      if (scripts.length === 0) {
+        showToast(t('backup.downloadAllEmpty'), 'info');
+        return;
+      }
+      await exportAllScriptsAsZip(
+        scripts.map((s) => ({ title: s.title, content: s.content })),
+      );
+      showToast(t('backup.downloadAllSuccess', { count: scripts.length }), 'success');
+      console.log('[Settings] Download all as zip complete');
+    } catch (err: any) {
+      console.error('[Settings] Download all as zip failed:', err);
+      if (err?.message?.includes('Sharing unavailable')) {
+        showToast(t('backup.errorShareUnavailable'), 'error');
+      } else {
+        showToast(t('backup.downloadAllError'), 'error');
+      }
+    } finally {
+      setDownloadingZip(false);
     }
   };
 
@@ -296,11 +324,63 @@ export default function SettingsScreen() {
             </AnimatedPressable>
             <Text style={{
               fontSize: 12,
+              color: C.textSecondary,
+              textAlign: 'center',
+              marginTop: 8,
+              fontWeight: '600',
+            }}>
+              {t('backup.backupAllSubtitle')}
+            </Text>
+            <Text style={{
+              fontSize: 12,
               color: C.textTertiary,
               textAlign: 'center',
-              marginTop: 10,
+              marginTop: 4,
             }}>
               {lastBackupText}
+            </Text>
+          </View>
+
+          {/* Download all as zip — second backup row */}
+          <View style={{
+            backgroundColor: C.surface,
+            paddingHorizontal: 20,
+            paddingVertical: 16,
+            borderBottomWidth: 1,
+            borderBottomColor: C.divider,
+          }}>
+            <AnimatedPressable onPress={handleDownloadAllZip} disabled={downloadingZip}>
+              <LinearGradient
+                colors={['#06b6d4', '#3b82f6']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={{
+                  height: 50,
+                  borderRadius: 14,
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: 10,
+                  opacity: downloadingZip ? 0.7 : 1,
+                }}
+              >
+                {downloadingZip
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <Download size={18} color="#fff" />
+                }
+                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>
+                  {t('backup.downloadAllZip')}
+                </Text>
+              </LinearGradient>
+            </AnimatedPressable>
+            <Text style={{
+              fontSize: 12,
+              color: C.textSecondary,
+              textAlign: 'center',
+              marginTop: 8,
+              fontWeight: '600',
+            }}>
+              {t('backup.downloadAllZipSubtitle')}
             </Text>
           </View>
 
