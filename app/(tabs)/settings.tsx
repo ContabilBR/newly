@@ -134,7 +134,7 @@ export default function SettingsScreen() {
     setImporting(true);
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ['text/plain', 'application/json', '*/*'],
+        type: ['text/plain', 'text/markdown', 'text/x-markdown'],
         copyToCacheDirectory: true,
       });
       if (result.canceled) {
@@ -143,6 +143,14 @@ export default function SettingsScreen() {
       }
       const file = result.assets[0];
       console.log('[Settings] Import file selected:', file.name, file.mimeType);
+      const lowerName = (file.name ?? '').toLowerCase();
+      const isTxt = lowerName.endsWith('.txt');
+      const isMd = lowerName.endsWith('.md') || lowerName.endsWith('.markdown');
+      if (!isTxt && !isMd) {
+        console.warn('[Settings] Import rejected — unsupported extension:', file.name);
+        showToast(t('backup.errorUnsupportedFormat'), 'error');
+        return;
+      }
       const parsed = await parseImportFile(file.uri);
       console.log('[Settings] Parsed import file, scripts:', parsed.scripts.length);
       for (const s of parsed.scripts) {

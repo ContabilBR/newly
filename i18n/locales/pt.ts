@@ -123,6 +123,7 @@ export default {
   'backup.errorCorrupted': 'O arquivo de backup parece corrompido',
   'backup.errorEmpty': 'O arquivo está vazio',
   'backup.errorShareUnavailable': 'Compartilhamento indisponível neste dispositivo',
+  'backup.errorUnsupportedFormat': 'Apenas arquivos .txt e .md são suportados.',
   'backup.justNow': 'Agora mesmo',
   'backup.minutesAgo': '{{count}} min atrás',
   'backup.hoursAgo': '{{count}}h atrás',

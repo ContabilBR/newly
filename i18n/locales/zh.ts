@@ -123,6 +123,7 @@ export default {
   'backup.errorCorrupted': '备份文件似乎已损坏',
   'backup.errorEmpty': '文件为空',
   'backup.errorShareUnavailable': '此设备不支持分享',
+  'backup.errorUnsupportedFormat': '仅支持 .txt 和 .md 文件。',
   'backup.justNow': '刚刚',
   'backup.minutesAgo': '{{count}} 分钟前',
   'backup.hoursAgo': '{{count}} 小时前',

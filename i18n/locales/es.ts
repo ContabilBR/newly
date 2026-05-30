@@ -123,6 +123,7 @@ export default {
   'backup.errorCorrupted': 'El archivo de copia parece dañado',
   'backup.errorEmpty': 'El archivo está vacío',
   'backup.errorShareUnavailable': 'Compartir no está disponible en este dispositivo',
+  'backup.errorUnsupportedFormat': 'Solo se admiten archivos .txt y .md.',
   'backup.justNow': 'Ahora mismo',
   'backup.minutesAgo': 'Hace {{count}} min',
   'backup.hoursAgo': 'Hace {{count}}h',
