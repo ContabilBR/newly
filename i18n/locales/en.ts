@@ -164,6 +164,8 @@ export default {
   takeDeleted: 'Take deleted',
   takeDeleteError: 'Could not delete take',
   takeSaveGalleryError: 'Could not save to gallery',
+  albumPermissionDenied: 'Could not save to PromptRoll album — permission denied. The take is still saved inside the app.',
+  albumSaveError: "Couldn't save to PromptRoll album. The take is still saved inside the app.",
   recordingOnlyMobile: 'Recording is only available on the mobile app',
 
   // Recording pause/resume

@@ -164,6 +164,8 @@ export default {
   takeDeleted: 'Prise supprimée',
   takeDeleteError: 'Impossible de supprimer la prise',
   takeSaveGalleryError: 'Impossible d\'enregistrer dans la galerie',
+  albumPermissionDenied: 'Impossible d\'enregistrer dans l\'album PromptRoll — autorisation refusée. La prise reste enregistrée dans l\'app.',
+  albumSaveError: 'Impossible d\'enregistrer dans l\'album PromptRoll. La prise reste enregistrée dans l\'app.',
   recordingOnlyMobile: 'L\'enregistrement est uniquement disponible sur l\'application mobile',
 
   // Pause / Reprise de l'enregistrement

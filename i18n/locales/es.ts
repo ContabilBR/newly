@@ -164,6 +164,8 @@ export default {
   takeDeleted: 'Toma eliminada',
   takeDeleteError: 'No se pudo eliminar la toma',
   takeSaveGalleryError: 'No se pudo guardar en la galería',
+  albumPermissionDenied: 'No se pudo guardar en el álbum PromptRoll — permiso denegado. La toma sigue guardada en la app.',
+  albumSaveError: 'No se pudo guardar en el álbum PromptRoll. La toma sigue guardada en la app.',
   recordingOnlyMobile: 'La grabación solo está disponible en la app móvil',
 
   // Recording pause/resume

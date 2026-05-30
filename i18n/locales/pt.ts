@@ -164,6 +164,8 @@ export default {
   takeDeleted: 'Tomada excluída',
   takeDeleteError: 'Não foi possível excluir a tomada',
   takeSaveGalleryError: 'Não foi possível salvar na galeria',
+  albumPermissionDenied: 'Não foi possível salvar no álbum PromptRoll — permissão negada. A tomada continua salva no app.',
+  albumSaveError: 'Não foi possível salvar no álbum PromptRoll. A tomada continua salva no app.',
   recordingOnlyMobile: 'Gravação disponível apenas no app móvel',
 
   // Recording pause/resume

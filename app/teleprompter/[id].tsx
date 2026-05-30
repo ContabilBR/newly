@@ -57,6 +57,7 @@ import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { getScript, updateScript, createScript, createTake, moveTakeToStorage, countTakes } from '@/utils/scriptStore';
+import { saveToPromptrollAlbum } from '@/utils/mediaAlbum';
 import { getRecordingPrefs, updateRecordingPrefs, type RecordingPrefs, DEFAULT_RECORDING_PREFS } from '@/utils/prefsStore';
 import { Script, TeleprompterSettings } from '@/types/script';
 
@@ -509,6 +510,17 @@ export default function TeleprompterScreen() {
         try {
           const takeId = genUUID();
           const finalUri = await moveTakeToStorage(video.uri, takeId);
+
+          // Auto-save to PromptRoll album (with permission fallback)
+          const albumResult = await saveToPromptrollAlbum(finalUri);
+          if (!albumResult.ok) {
+            if (albumResult.reason === 'PERMISSION_DENIED') {
+              showToast(t('albumPermissionDenied'), 'error');
+            } else {
+              showToast(t('albumSaveError'), 'error');
+            }
+          }
+
           const scriptId = id && id !== 'unsaved' ? id : 'unsaved';
           const orientation = winWidth > winHeight ? 'landscape' : 'portrait';
           const take = await createTake({
@@ -516,10 +528,10 @@ export default function TeleprompterScreen() {
             uri: finalUri,
             durationMs,
             createdAt: new Date().toISOString(),
-            savedToGallery: false,
+            savedToGallery: albumResult.ok,
             orientation,
           } as any);
-          console.log('[Teleprompter] Take created:', take.id, 'uri:', take.uri, 'orientation:', orientation);
+          console.log('[Teleprompter] Take created:', take.id, 'savedToAlbum:', albumResult.ok);
           setTakesCount((prev) => prev + 1);
           router.push({
             pathname: '/teleprompter/review/[takeId]',

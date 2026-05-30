@@ -14,7 +14,7 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import * as MediaLibrary from 'expo-media-library';
+import { saveToPromptrollAlbum } from '@/utils/mediaAlbum';
 import * as Haptics from 'expo-haptics';
 import { ArrowLeft, Save, Trash2, RotateCcw, Download, Video, Share2 } from 'lucide-react-native';
 import * as Sharing from 'expo-sharing';
@@ -57,9 +57,7 @@ export default function ReviewTakeScreen() {
   const [mirrorOutput, setMirrorOutput] = useState(false);
   const [sharing, setSharing] = useState(false);
 
-  const [mediaLibraryPermission, requestMediaLibraryPermission] = MediaLibrary.usePermissions({
-    granularPermissions: ['photo', 'video'],
-  });
+
 
   const player = useVideoPlayer(take?.uri ?? null, (p) => {
     p.loop = true;
@@ -101,31 +99,32 @@ export default function ReviewTakeScreen() {
 
   const handleSaveToGallery = useCallback(async () => {
     if (!take?.uri) return;
+    if (take.savedToGallery) {
+      console.log('[ReviewTake] Already saved to album, skipping');
+      showToast(t('savedToGallery'), 'info');
+      return;
+    }
     console.log('[ReviewTake] Save to gallery pressed, uri:', take.uri);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSavingGallery(true);
     try {
-      let granted = mediaLibraryPermission?.granted ?? false;
-      if (!granted) {
-        const result = await requestMediaLibraryPermission();
-        granted = result?.granted ?? false;
-      }
-      if (!granted) {
-        showToast(t('galleryPermissionDenied'), 'error');
+      const result = await saveToPromptrollAlbum(take.uri);
+      if (!result.ok) {
+        if (result.reason === 'PERMISSION_DENIED') {
+          showToast(t('albumPermissionDenied'), 'error');
+        } else {
+          showToast(t('albumSaveError'), 'error');
+        }
         return;
       }
-      await MediaLibrary.saveToLibraryAsync(take.uri);
       await updateTake(take.id, { savedToGallery: true });
       setSavedToGallery(true);
-      console.log('[ReviewTake] Saved to gallery successfully');
+      console.log('[ReviewTake] Saved to PromptRoll album successfully');
       showToast(t('savedToGallery'), 'success');
-    } catch (err) {
-      console.error('[ReviewTake] Save to gallery failed:', err);
-      showToast(t('takeSaveGalleryError'), 'error');
     } finally {
       setSavingGallery(false);
     }
-  }, [take, mediaLibraryPermission, requestMediaLibraryPermission, showToast, t]);
+  }, [take, showToast, t]);
 
   const handleDiscard = useCallback(() => {
     console.log('[ReviewTake] Discard button pressed, takeId:', takeId);

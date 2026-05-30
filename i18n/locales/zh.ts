@@ -164,6 +164,8 @@ export default {
   takeDeleted: '镜次已删除',
   takeDeleteError: '无法删除镜次',
   takeSaveGalleryError: '无法保存到相册',
+  albumPermissionDenied: '无法保存到 PromptRoll 相册 — 权限被拒绝。视频仍保存在应用内。',
+  albumSaveError: '无法保存到 PromptRoll 相册。视频仍保存在应用内。',
   recordingOnlyMobile: '录制功能仅在移动应用上可用',
 
   // 录制暂停/恢复

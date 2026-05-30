@@ -17,7 +17,7 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
-import * as MediaLibrary from 'expo-media-library';
+import { saveToPromptrollAlbum } from '@/utils/mediaAlbum';
 import * as Sharing from 'expo-sharing';
 import {
   ArrowLeft,
@@ -101,9 +101,7 @@ export default function TakesGalleryScreen() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [exportingPackage, setExportingPackage] = useState(false);
 
-  const [mediaLibraryPermission, requestMediaLibraryPermission] = MediaLibrary.usePermissions({
-    granularPermissions: ['photo', 'video'],
-  });
+
 
   const loadData = useCallback(async (isRefresh = false) => {
     console.log('[TakesGallery] Loading takes for scriptId:', scriptId);
@@ -211,25 +209,30 @@ export default function TakesGalleryScreen() {
 
   const handleSaveToGallery = async () => {
     if (!sheetTake?.uri) return;
+    if (sheetTake.savedToGallery) {
+      console.log('[TakesGallery] Already saved to album, skipping');
+      showToast(t('savedToGallery'), 'info');
+      closeSheet();
+      return;
+    }
     console.log('[TakesGallery] Save to gallery:', sheetTake.id);
     closeSheet();
     try {
-      let granted = mediaLibraryPermission?.granted ?? false;
-      if (!granted) {
-        const result = await requestMediaLibraryPermission();
-        granted = result?.granted ?? false;
-      }
-      if (!granted) {
-        showToast(t('galleryPermissionDenied'), 'error');
+      const result = await saveToPromptrollAlbum(sheetTake.uri);
+      if (!result.ok) {
+        if (result.reason === 'PERMISSION_DENIED') {
+          showToast(t('albumPermissionDenied'), 'error');
+        } else {
+          showToast(t('albumSaveError'), 'error');
+        }
         return;
       }
-      await MediaLibrary.saveToLibraryAsync(sheetTake.uri);
       await updateTake(sheetTake.id, { savedToGallery: true });
       showToast(t('savedToGallery'), 'success');
       loadData(true);
     } catch (err) {
       console.error('[TakesGallery] Save to gallery failed:', err);
-      showToast(t('takeSaveGalleryError'), 'error');
+      showToast(t('albumSaveError'), 'error');
     }
   };
 
