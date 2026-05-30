@@ -14,7 +14,7 @@ import {
   useColorScheme,
   Alert,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
@@ -165,9 +165,11 @@ export default function LibraryScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchScripts();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchScripts();
+    }, [fetchScripts])
+  );
 
   const handleRefresh = () => {
     console.log('[Library] Pull-to-refresh triggered');
