@@ -301,7 +301,14 @@ export async function parseImportFile(uri: string, forceText: boolean = false): 
   console.log('[Backup] parseImportFile called for uri:', uri, 'forceText:', forceText);
   let raw: string;
   try {
-    raw = await FileSystem.readAsStringAsync(uri);
+    console.log('[Backup] Reading file via fetch:', uri);
+    const response = await fetch(uri);
+    if (!response.ok) {
+      console.error('[Backup] fetch returned non-ok status:', response.status);
+      throw { code: 'ERR_UNAVAILABLE', message: `fetch failed with status ${response.status}` };
+    }
+    raw = await response.text();
+    console.log('[Backup] File read OK, length:', raw.length);
   } catch (err: any) {
     console.error('[Backup] Failed to read file:', err);
     if (err && typeof err === 'object' && err.code === 'ERR_UNAVAILABLE') {
