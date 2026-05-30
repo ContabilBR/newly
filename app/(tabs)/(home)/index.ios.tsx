@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Monitor, Mic, Globe, ChevronRight, Plus, BookOpen } from 'lucide-react-native';
+import { Globe, ChevronRight, Plus, BookOpen, Video } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import { listScripts } from '@/utils/scriptStore';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -18,8 +19,16 @@ import type { Script } from '@/types/script';
 
 const FLOATING_TAB_BAR_HEIGHT = 80;
 
+const LANG_NAME_MAP: Record<string, string> = {
+  pt: 'portuguese',
+  en: 'english',
+  es: 'spanish',
+  fr: 'french',
+  zh: 'chinese',
+};
+
 export default function HomeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
   const router = useRouter();
@@ -57,39 +66,24 @@ export default function HomeScreen() {
     router.push({ pathname: '/editor', params: { id: scriptId } });
   }, [router]);
 
-  const handleFeatureCardPress = useCallback((index: number) => {
-    if (index === 0) {
-      console.log('[HomeScreen] Feature card pressed: Iniciar Teleprompter');
-      handleCreateScript();
-    } else if (index === 1) {
-      console.log('[HomeScreen] Feature card pressed: Tomadas');
-      router.push('/(tabs)/(library)');
-    } else {
-      console.log('[HomeScreen] Feature card pressed: Idioma');
-      router.push('/(tabs)/settings');
-    }
-  }, [handleCreateScript, router]);
+  const handleLanguageRowPress = useCallback(() => {
+    console.log('[HomeScreen] Language row pressed -> settings');
+    router.push('/(tabs)/settings');
+  }, [router]);
+
+  const handleMyRecordingsPress = useCallback(() => {
+    console.log('[HomeScreen] My recordings button pressed -> /teleprompter/takes');
+    router.push('/teleprompter/takes');
+  }, [router]);
 
   const greeting = t('appName');
   const tagline = t('appTagline');
 
-  const features = [
-    {
-      icon: <Monitor size={22} color={C.primary} />,
-      title: t('startTeleprompter'),
-      desc: t('bodyPlaceholder').split('\n')[0],
-    },
-    {
-      icon: <Mic size={22} color={C.accent} />,
-      title: t('takesGalleryTitle'),
-      desc: t('noTakesYetDesc'),
-    },
-    {
-      icon: <Globe size={22} color={C.success} />,
-      title: t('language'),
-      desc: `${t('portuguese')} · ${t('english')} · ${t('spanish')}`,
-    },
-  ];
+  const langCode = i18n.language;
+  const langKey = LANG_NAME_MAP[langCode];
+  const langLabel = langKey ? t(langKey) : langCode.toUpperCase();
+  const myRecordingsLabel = t('myRecordings');
+  const appLanguageLabel = t('appLanguage');
 
   return (
     <ScrollView
@@ -103,20 +97,31 @@ export default function HomeScreen() {
         <Text style={[styles.tagline, { color: C.textSecondary }]}>{tagline}</Text>
       </View>
 
-      {/* Feature cards */}
-      <View style={styles.cardsRow}>
-        {features.map((f, i) => (
-          <AnimatedPressable
-            key={i}
-            style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}
-            onPress={() => handleFeatureCardPress(i)}
-          >
-            <View style={[styles.cardIcon, { backgroundColor: C.primaryMuted }]}>{f.icon}</View>
-            <Text style={[styles.cardTitle, { color: C.text }]}>{f.title}</Text>
-            <Text style={[styles.cardDesc, { color: C.textTertiary }]} numberOfLines={2}>{f.desc}</Text>
-          </AnimatedPressable>
-        ))}
-      </View>
+      {/* Language row */}
+      <AnimatedPressable
+        style={[styles.langRow, { backgroundColor: C.surface, borderColor: C.border }]}
+        onPress={handleLanguageRowPress}
+      >
+        <View style={[styles.langIconWrap, { backgroundColor: C.primaryMuted }]}>
+          <Globe size={20} color={C.primary} />
+        </View>
+        <Text style={[styles.langLabel, { color: C.text }]}>{appLanguageLabel}</Text>
+        <Text style={[styles.langValue, { color: C.textSecondary }]}>{langLabel}</Text>
+        <ChevronRight size={16} color={C.textTertiary} />
+      </AnimatedPressable>
+
+      {/* My Recordings CTA */}
+      <AnimatedPressable style={styles.recordingsBtn} onPress={handleMyRecordingsPress}>
+        <LinearGradient
+          colors={['#d946ef', '#ec4899']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.recordingsBtnGradient}
+        >
+          <Video size={20} color="#fff" />
+          <Text style={styles.recordingsBtnText}>{myRecordingsLabel}</Text>
+        </LinearGradient>
+      </AnimatedPressable>
 
       {/* Recent scripts */}
       <View style={styles.section}>
@@ -154,7 +159,6 @@ export default function HomeScreen() {
           style={[styles.ctaPrimary, { backgroundColor: C.primary }]}
           onPress={handleCreateScript}
           activeOpacity={0.8}
-
         >
           <Plus size={18} color="#fff" />
           <Text style={styles.ctaPrimaryText}>{t('newScript')}</Text>
@@ -178,23 +182,49 @@ const styles = StyleSheet.create({
   header: { marginBottom: 28 },
   greeting: { fontSize: 28, fontWeight: '700', marginBottom: 6 },
   tagline: { fontSize: 15, lineHeight: 22 },
-  cardsRow: { flexDirection: 'row', gap: 10, marginBottom: 28 },
-  card: {
-    flex: 1,
-    borderRadius: 14,
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
     borderWidth: 1,
-    padding: 14,
-    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
+    marginBottom: 14,
   },
-  cardIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
+  langIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTitle: { fontSize: 12, fontWeight: '600' },
-  cardDesc: { fontSize: 11, lineHeight: 15 },
+  langLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  langValue: {
+    fontSize: 14,
+  },
+  recordingsBtn: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 28,
+  },
+  recordingsBtnGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 18,
+    borderRadius: 16,
+  },
+  recordingsBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
   section: { marginBottom: 28 },
   sectionTitle: { fontSize: 17, fontWeight: '700', marginBottom: 12 },
   loader: { marginVertical: 16 },

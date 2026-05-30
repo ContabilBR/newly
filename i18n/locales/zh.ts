@@ -103,6 +103,9 @@ export default {
   portuguese: '葡萄牙语',
   english: '英语',
   spanish: '西班牙语',
+  french: '法语',
+  chinese: '中文',
+  myRecordings: '我的录制',
   privacyPolicy: '隐私政策',
 
   // 备份

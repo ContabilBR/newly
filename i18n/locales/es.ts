@@ -103,6 +103,9 @@ export default {
   portuguese: 'Portugués',
   english: 'Inglés',
   spanish: 'Español',
+  french: 'Francés',
+  chinese: 'Chino',
+  myRecordings: 'Mis grabaciones',
   privacyPolicy: 'Política de Privacidad',
 
   // Backup

@@ -102,6 +102,14 @@ async function ensureTakesDir(): Promise<void> {
 
 // ─── Takes CRUD ───────────────────────────────────────────────────────────────
 
+export async function listAllTakes(): Promise<Take[]> {
+  console.log('[scriptStore] listAllTakes called');
+  const all = await readAllTakes();
+  const sorted = all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  console.log('[scriptStore] listAllTakes returning', sorted.length, 'takes');
+  return sorted;
+}
+
 export async function listTakes(scriptId: string): Promise<Take[]> {
   console.log('[scriptStore] listTakes called, scriptId:', scriptId);
   const all = await readAllTakes();
