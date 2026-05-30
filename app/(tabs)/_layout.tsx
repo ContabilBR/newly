@@ -40,6 +40,13 @@ export default function TabLayout() {
           title: t('myScripts'),
           tabBarIcon: ({ color, size }) => <BookOpen size={size} color={color} />,
         }}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            console.log('[TabPress] (library) tab pressed — resetting to index');
+            e.preventDefault();
+            navigation.navigate('(library)' as never, { screen: 'index' } as never);
+          },
+        })}
       />
       <Tabs.Screen
         name="settings"
