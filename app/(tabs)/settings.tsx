@@ -111,13 +111,14 @@ export default function SettingsScreen() {
       const updated = await getLastBackupAt();
       setLastBackupAtState(updated);
     } catch (err: any) {
-      console.error('[Settings] Backup all failed:', err);
       const isSharingUnavailable =
         err?.code === 'ERR_UNAVAILABLE' ||
         err?.message?.includes('Sharing unavailable');
       if (isSharingUnavailable) {
+        console.warn('[Settings] Backup unavailable (sharing not supported on this platform):', err?.code ?? err?.message);
         showToast(t('backup.errorShareUnavailable'), 'error');
       } else {
+        console.error('[Settings] Backup all failed:', err);
         showToast(t('backup.errorCorrupted'), 'error');
       }
     } finally {
