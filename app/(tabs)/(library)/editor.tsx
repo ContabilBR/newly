@@ -366,10 +366,24 @@ export default function EditorScreen() {
         }}
       >
         <AnimatedPressable onPress={() => {
-          console.log('[Editor] Back button pressed');
-          if (saveTimer.current) clearTimeout(saveTimer.current);
-          saveScript();
-          router.back();
+          console.log('[Editor] Exit button pressed — asking confirmation');
+          Alert.alert(
+            'Sair sem gravar?',
+            'Você vai sair do editor sem iniciar a gravação. Deseja continuar?',
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              {
+                text: 'Sair',
+                style: 'destructive',
+                onPress: () => {
+                  console.log('[Editor] Exit confirmed — leaving editor');
+                  if (saveTimer.current) clearTimeout(saveTimer.current);
+                  saveScript();
+                  router.back();
+                },
+              },
+            ]
+          );
         }}>
           <View style={{
             width: 40,
