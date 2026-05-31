@@ -4,13 +4,8 @@
     "slug": "promptflow",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/images/app-icon-mbu.png",
+    "icon": "./assets/images/app-icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/app-icon-mbu.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1a0f30"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.promptroll.app",
@@ -25,7 +20,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/app-icon-mbu.png",
+        "foregroundImage": "./assets/images/app-icon.png",
         "backgroundColor": "#1a0f30"
       },
       "package": "com.promptroll.app",
@@ -73,7 +68,16 @@
           "initialOrientation": "DEFAULT"
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/app-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#000000"
+        }
+      ]
     ],
     "scheme": "promptflow",
     "experiments": {
