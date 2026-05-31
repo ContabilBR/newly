@@ -1084,28 +1084,6 @@ export default function TeleprompterScreen() {
               </AnimatedPressable>
             )}
 
-            <AnimatedPressable onPress={() => {
-              console.log('[Teleprompter] Top bar record/stop button pressed — isRecording:', isRecording);
-              handleToggleRecording();
-            }}>
-              <View style={[styles.iconBtn, isRecording && { backgroundColor: '#ef4444' }]}>
-                {isRecording
-                  ? <Square size={16} color="#fff" fill="#fff" />
-                  : <View style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      borderWidth: 2,
-                      borderColor: '#ef4444',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                    }}>
-                      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444' }} />
-                    </View>
-                }
-              </View>
-            </AnimatedPressable>
-
             {/* Takes gallery button */}
             {id && id !== 'unsaved' && Platform.OS !== 'web' && (
               <AnimatedPressable onPress={() => {
