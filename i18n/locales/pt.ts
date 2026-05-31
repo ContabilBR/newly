@@ -229,6 +229,14 @@ export default {
   backupSection: 'Backup',
   importNotAvailable: 'Importação disponível — use o botão na biblioteca',
 
+  // Account / data deletion (Apple 5.1.1 / Google Play compliance)
+  deleteAllData: 'Apagar todos os dados locais',
+  deleteAllDataDesc: 'Remove permanentemente todos os roteiros, tomadas e configurações deste dispositivo. Esta ação não pode ser desfeita.',
+  deleteAllDataConfirmTitle: 'Apagar todos os dados?',
+  deleteAllDataConfirmDesc: 'Todos os roteiros, tomadas e configurações serão excluídos permanentemente deste dispositivo. Esta ação não pode ser desfeita.',
+  deleteAllDataSuccess: 'Todos os dados foram apagados',
+  deleteAllDataError: 'Não foi possível apagar os dados. Tente novamente.',
+
   // Common
   loading: 'Carregando...',
   error: 'Erro',

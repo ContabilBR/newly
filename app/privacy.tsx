@@ -26,7 +26,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Informações que coletamos',
       paragraphs: [
-        'Conta: quando você cria uma conta, coletamos seu e-mail e nome. Se você optar por entrar com Apple ou Google, recebemos um identificador único e, opcionalmente, o nome e e-mail fornecidos por esses serviços.',
+        'O PromptRoll não exige criação de conta e não coleta dados pessoais como e-mail ou nome.',
         'Conteúdo gerado por você: roteiros e tomadas de vídeo são armazenados exclusivamente no seu dispositivo, usando o armazenamento local do aplicativo. Esses dados não são enviados para nenhum servidor.',
         'Permissões de dispositivo: solicitamos acesso à câmera e ao microfone para gravar vídeos. O acesso à biblioteca de fotos é solicitado apenas quando você decide salvar uma tomada na galeria. Essas permissões são usadas somente para as funções de gravação.',
       ],
@@ -34,7 +34,6 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Como usamos suas informações',
       paragraphs: [
-        'Usamos seu e-mail e nome exclusivamente para autenticar sua conta e permitir que você acesse o aplicativo em diferentes dispositivos.',
         'Seus roteiros e vídeos ficam no dispositivo e são usados apenas para exibir e organizar seu conteúdo dentro do app.',
         'Não usamos suas informações para publicidade, rastreamento ou qualquer finalidade além das descritas aqui.',
       ],
@@ -42,9 +41,8 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Armazenamento e segurança',
       paragraphs: [
-        'Roteiros e vídeos gravados ficam armazenados localmente no seu dispositivo (AsyncStorage e diretório de documentos do app). Eles não são enviados para a nuvem.',
-        'Os dados da sua conta são gerenciados por um backend seguro. Toda comunicação entre o aplicativo e o servidor utiliza HTTPS.',
-        'Adotamos medidas técnicas razoáveis para proteger suas informações, mas nenhum sistema é 100% seguro. Recomendamos manter seu dispositivo atualizado e protegido.',
+        'Todos os dados do PromptRoll — roteiros, tomadas de vídeo e configurações — ficam armazenados localmente no seu dispositivo (AsyncStorage e diretório de documentos do app). Nenhum dado é enviado para servidores externos.',
+        'Adotamos medidas técnicas razoáveis para proteger suas informações, mas recomendamos manter seu dispositivo atualizado e protegido.',
       ],
     },
     {
@@ -58,16 +56,16 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Seus direitos',
       paragraphs: [
-        'Você tem o direito de acessar, corrigir ou excluir os dados pessoais que temos sobre você.',
+        'Como todos os dados ficam no seu dispositivo, você tem controle total sobre eles a qualquer momento.',
         'Usuários no Brasil têm direitos garantidos pela Lei Geral de Proteção de Dados (LGPD). Usuários na União Europeia têm direitos garantidos pelo GDPR. Usuários na Califórnia têm direitos garantidos pelo CCPA.',
         'Para exercer qualquer um desses direitos, entre em contato conosco pelo e-mail indicado na seção de Contato.',
       ],
     },
     {
-      heading: 'Exclusão da conta',
+      heading: 'Exclusão de dados',
       paragraphs: [
-        'Você pode excluir sua conta a qualquer momento diretamente nas Configurações do aplicativo. Ao confirmar a exclusão, os dados da sua conta são removidos do nosso servidor.',
-        'Roteiros e vídeos gravados ficam armazenados localmente no dispositivo e não são apagados automaticamente. Para removê-los, você pode desinstalar o aplicativo ou excluí-los pelo gerenciador de arquivos do dispositivo.',
+        'Você pode apagar todos os dados do aplicativo a qualquer momento diretamente nas Configurações do app, na opção "Apagar todos os dados locais". Ao confirmar, todos os roteiros, tomadas e configurações são removidos permanentemente do dispositivo.',
+        'Você também pode remover todos os dados desinstalando o aplicativo.',
       ],
     },
     {
@@ -101,15 +99,14 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Information we collect',
       paragraphs: [
-        'Account: when you create an account, we collect your email address and name. If you sign in with Apple or Google, we receive a unique identifier and, optionally, the name and email provided by those services.',
-        'User-generated content: scripts and video takes are stored exclusively on your device using the app\'s local storage. This data is never sent to any server.',
-        'Device permissions: we request access to your camera and microphone to record videos. Access to your photo library is requested only when you choose to save a take to your gallery. These permissions are used solely for recording features.',
+        'PromptRoll does not require account creation and does not collect personal data such as your email address or name.',
+        "User-generated content: scripts and video takes are stored exclusively on your device using the app's local storage. This data is never sent to any server.",
+        "Device permissions: we request access to your camera and microphone to record videos. Access to your photo library is requested only when you choose to save a take to your gallery. These permissions are used solely for recording features.",
       ],
     },
     {
       heading: 'How we use your information',
       paragraphs: [
-        'We use your email and name solely to authenticate your account and allow you to access the app across devices.',
         'Your scripts and videos stay on your device and are used only to display and organize your content within the app.',
         'We do not use your information for advertising, tracking, or any purpose beyond what is described here.',
       ],
@@ -117,9 +114,8 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Storage and security',
       paragraphs: [
-        'Recorded scripts and videos are stored locally on your device (AsyncStorage and the app\'s document directory). They are not uploaded to the cloud.',
-        'Your account data is managed by a secure backend. All communication between the app and the server uses HTTPS.',
-        'We take reasonable technical measures to protect your information, but no system is 100% secure. We recommend keeping your device updated and protected.',
+        "All PromptRoll data — scripts, video takes, and settings — is stored locally on your device (AsyncStorage and the app's document directory). No data is sent to external servers.",
+        'We take reasonable technical measures to protect your information. We recommend keeping your device updated and protected.',
       ],
     },
     {
@@ -127,22 +123,22 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
       paragraphs: [
         'We do not sell, rent, or share your personal data with third parties for commercial purposes.',
         'PromptRoll does not use any third-party analytics, advertising, or tracking SDKs.',
-        'You may share your own videos manually using your operating system\'s share features. That sharing is done by you, at your discretion.',
+        "You may share your own videos manually using your operating system's share features. That sharing is done by you, at your discretion.",
       ],
     },
     {
       heading: 'Your rights',
       paragraphs: [
-        'You have the right to access, correct, or delete the personal data we hold about you.',
+        'Since all data stays on your device, you have full control over it at any time.',
         'Users in Brazil have rights guaranteed by the Lei Geral de Proteção de Dados (LGPD). Users in the European Union have rights guaranteed by the GDPR. Users in California have rights guaranteed by the CCPA.',
         'To exercise any of these rights, please contact us at the email address in the Contact section.',
       ],
     },
     {
-      heading: 'Account deletion',
+      heading: 'Data deletion',
       paragraphs: [
-        'You can delete your account at any time directly from the app\'s Settings screen. Once confirmed, your account data is removed from our server.',
-        'Scripts and recorded videos are stored locally on your device and are not automatically deleted. To remove them, you can uninstall the app or delete them through your device\'s file manager.',
+        'You can delete all app data at any time directly from the app\'s Settings screen, using the "Delete all local data" option. Once confirmed, all scripts, takes, and settings are permanently removed from your device.',
+        'You can also remove all data by uninstalling the app.',
       ],
     },
     {
@@ -176,7 +172,7 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Información que recopilamos',
       paragraphs: [
-        'Cuenta: cuando creas una cuenta, recopilamos tu correo electrónico y nombre. Si inicias sesión con Apple o Google, recibimos un identificador único y, opcionalmente, el nombre y correo electrónico proporcionados por esos servicios.',
+        'PromptRoll no requiere la creación de una cuenta y no recopila datos personales como tu correo electrónico o nombre.',
         'Contenido generado por el usuario: los guiones y tomas de video se almacenan exclusivamente en tu dispositivo, usando el almacenamiento local de la aplicación. Estos datos nunca se envían a ningún servidor.',
         'Permisos del dispositivo: solicitamos acceso a la cámara y al micrófono para grabar videos. El acceso a la biblioteca de fotos se solicita únicamente cuando decides guardar una toma en tu galería. Estos permisos se usan solo para las funciones de grabación.',
       ],
@@ -184,7 +180,6 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Cómo usamos su información',
       paragraphs: [
-        'Usamos tu correo electrónico y nombre exclusivamente para autenticar tu cuenta y permitirte acceder a la aplicación en distintos dispositivos.',
         'Tus guiones y videos permanecen en el dispositivo y se usan únicamente para mostrar y organizar tu contenido dentro de la app.',
         'No usamos tu información para publicidad, rastreo ni ningún propósito más allá de los descritos aquí.',
       ],
@@ -192,9 +187,8 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Almacenamiento y seguridad',
       paragraphs: [
-        'Los guiones y videos grabados se almacenan localmente en tu dispositivo (AsyncStorage y el directorio de documentos de la app). No se suben a la nube.',
-        'Los datos de tu cuenta son gestionados por un backend seguro. Toda la comunicación entre la aplicación y el servidor utiliza HTTPS.',
-        'Adoptamos medidas técnicas razonables para proteger tu información, pero ningún sistema es 100% seguro. Recomendamos mantener tu dispositivo actualizado y protegido.',
+        'Todos los datos de PromptRoll — guiones, tomas de video y configuraciones — se almacenan localmente en tu dispositivo (AsyncStorage y el directorio de documentos de la app). Ningún dato se envía a servidores externos.',
+        'Adoptamos medidas técnicas razonables para proteger tu información. Recomendamos mantener tu dispositivo actualizado y protegido.',
       ],
     },
     {
@@ -208,16 +202,16 @@ const POLICY_BODY: Record<'pt' | 'en' | 'es', Section[]> = {
     {
       heading: 'Sus derechos',
       paragraphs: [
-        'Tienes derecho a acceder, corregir o eliminar los datos personales que tenemos sobre ti.',
+        'Como todos los datos permanecen en tu dispositivo, tienes control total sobre ellos en cualquier momento.',
         'Los usuarios en Brasil tienen derechos garantizados por la Lei Geral de Proteção de Dados (LGPD). Los usuarios en la Unión Europea tienen derechos garantizados por el GDPR. Los usuarios en California tienen derechos garantizados por la CCPA.',
         'Para ejercer cualquiera de estos derechos, contáctanos en el correo electrónico de la sección de Contacto.',
       ],
     },
     {
-      heading: 'Eliminación de cuenta',
+      heading: 'Eliminación de datos',
       paragraphs: [
-        'Puedes eliminar tu cuenta en cualquier momento directamente desde la pantalla de Configuración de la app. Una vez confirmada la eliminación, los datos de tu cuenta se eliminan de nuestro servidor.',
-        'Los guiones y videos grabados se almacenan localmente en tu dispositivo y no se eliminan automáticamente. Para borrarlos, puedes desinstalar la app o eliminarlos desde el administrador de archivos de tu dispositivo.',
+        'Puedes eliminar todos los datos de la app en cualquier momento directamente desde la pantalla de Configuración, usando la opción "Eliminar todos los datos locales". Una vez confirmado, todos los guiones, tomas y configuraciones se eliminan permanentemente de tu dispositivo.',
+        'También puedes eliminar todos los datos desinstalando la app.',
       ],
     },
     {

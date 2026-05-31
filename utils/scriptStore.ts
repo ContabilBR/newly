@@ -58,6 +58,22 @@ async function migratePromptflowKeys(): Promise<void> {
 // Run migration at module load
 migratePromptflowKeys();
 
+// ─── Clear all local data ─────────────────────────────────────────────────────
+
+/**
+ * Permanently deletes all scripts, takes, and app preferences from local storage.
+ * Used by the "Delete all data" option in Settings (Apple 5.1.1 / Google Play compliance).
+ */
+export async function clearAllLocalData(): Promise<void> {
+  console.log('[scriptStore] clearAllLocalData — removing all keys');
+  const allKeys = await AsyncStorage.getAllKeys();
+  const promptrollKeys = allKeys.filter((k) => k.startsWith('@promptroll:') || k.startsWith('@promptflow:'));
+  if (promptrollKeys.length > 0) {
+    await AsyncStorage.multiRemove(promptrollKeys);
+  }
+  console.log('[scriptStore] clearAllLocalData — removed', promptrollKeys.length, 'key(s)');
+}
+
 // ─── Take type ────────────────────────────────────────────────────────────────
 
 export type Take = {

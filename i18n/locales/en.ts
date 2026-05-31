@@ -229,6 +229,14 @@ export default {
   backupSection: 'Backup',
   importNotAvailable: 'Import available — use the button in the library',
 
+  // Account / data deletion (Apple 5.1.1 / Google Play compliance)
+  deleteAllData: 'Delete all local data',
+  deleteAllDataDesc: 'Permanently removes all scripts, takes, and settings from this device. This cannot be undone.',
+  deleteAllDataConfirmTitle: 'Delete all data?',
+  deleteAllDataConfirmDesc: 'All scripts, takes, and settings will be permanently deleted from this device. This cannot be undone.',
+  deleteAllDataSuccess: 'All data deleted',
+  deleteAllDataError: 'Could not delete data. Please try again.',
+
   // Common
   loading: 'Loading...',
   error: 'Error',

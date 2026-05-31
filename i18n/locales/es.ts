@@ -229,6 +229,14 @@ export default {
   backupSection: 'Copia de seguridad',
   importNotAvailable: 'Importación disponible — usa el botón en la biblioteca',
 
+  // Account / data deletion (Apple 5.1.1 / Google Play compliance)
+  deleteAllData: 'Eliminar todos los datos locales',
+  deleteAllDataDesc: 'Elimina permanentemente todos los guiones, tomas y configuraciones de este dispositivo. Esta acción no se puede deshacer.',
+  deleteAllDataConfirmTitle: '¿Eliminar todos los datos?',
+  deleteAllDataConfirmDesc: 'Todos los guiones, tomas y configuraciones se eliminarán permanentemente de este dispositivo. Esta acción no se puede deshacer.',
+  deleteAllDataSuccess: 'Todos los datos eliminados',
+  deleteAllDataError: 'No se pudieron eliminar los datos. Inténtalo de nuevo.',
+
   // Common
   loading: 'Cargando...',
   error: 'Error',

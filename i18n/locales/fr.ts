@@ -229,6 +229,14 @@ export default {
   backupSection: 'Sauvegarde',
   importNotAvailable: 'Import disponible — utilisez le bouton dans la bibliothèque',
 
+  // Compte / suppression des données (conformité Apple 5.1.1 / Google Play)
+  deleteAllData: 'Supprimer toutes les données locales',
+  deleteAllDataDesc: 'Supprime définitivement tous les scripts, prises et paramètres de cet appareil. Cette action est irréversible.',
+  deleteAllDataConfirmTitle: 'Supprimer toutes les données ?',
+  deleteAllDataConfirmDesc: 'Tous les scripts, prises et paramètres seront définitivement supprimés de cet appareil. Cette action est irréversible.',
+  deleteAllDataSuccess: 'Toutes les données supprimées',
+  deleteAllDataError: 'Impossible de supprimer les données. Veuillez réessayer.',
+
   // Commun
   loading: 'Chargement...',
   error: 'Erreur',

@@ -229,6 +229,14 @@ export default {
   backupSection: '备份',
   importNotAvailable: '导入可用 — 请使用脚本库中的按钮',
 
+  // 账户 / 数据删除（Apple 5.1.1 / Google Play 合规）
+  deleteAllData: '删除所有本地数据',
+  deleteAllDataDesc: '永久删除此设备上的所有脚本、镜次和设置。此操作无法撤销。',
+  deleteAllDataConfirmTitle: '删除所有数据？',
+  deleteAllDataConfirmDesc: '此设备上的所有脚本、镜次和设置将被永久删除。此操作无法撤销。',
+  deleteAllDataSuccess: '所有数据已删除',
+  deleteAllDataError: '无法删除数据，请重试。',
+
   // 通用
   loading: '加载中...',
   error: '错误',

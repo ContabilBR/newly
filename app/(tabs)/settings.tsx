@@ -23,12 +23,13 @@ import {
   Clapperboard,
   Download,
   Shield,
+  Trash2,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import i18n, { setStoredLanguage } from '@/i18n';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import Constants from 'expo-constants';
-import { listScripts, createScript } from '@/utils/scriptStore';
+import { listScripts, createScript, clearAllLocalData } from '@/utils/scriptStore';
 import { exportAllScriptsAsZip, parseImportFile } from '@/utils/backup';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -54,6 +55,8 @@ export default function SettingsScreen() {
   const [currentLang, setCurrentLang] = useState(i18n.language);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletingData, setDeletingData] = useState(false);
 
   const handleLanguageChange = async (code: string) => {
     console.log('[Settings] Language changed to:', code);
@@ -134,6 +137,22 @@ export default function SettingsScreen() {
       }
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleDeleteAllData = async () => {
+    console.log('[Settings] Delete all local data confirmed');
+    setDeletingData(true);
+    setShowDeleteConfirm(false);
+    try {
+      await clearAllLocalData();
+      showToast(t('deleteAllDataSuccess'), 'success');
+      console.log('[Settings] All local data deleted');
+    } catch (err) {
+      console.error('[Settings] Delete all data failed:', err);
+      showToast(t('deleteAllDataError'), 'error');
+    } finally {
+      setDeletingData(false);
     }
   };
 
@@ -335,7 +354,104 @@ export default function SettingsScreen() {
             }}
           />
         </View>
+
+        {/* Data & Privacy */}
+        <SectionHeader title={t('privacyPolicy')} />
+        <View style={{ borderTopWidth: 1, borderTopColor: C.border }}>
+          <SettingsRow
+            icon={
+              deletingData
+                ? <ActivityIndicator size="small" color={C.danger} />
+                : <Trash2 size={18} color={C.danger} />
+            }
+            label={t('deleteAllData')}
+            onPress={() => {
+              console.log('[Settings] Delete all data row pressed');
+              if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              setShowDeleteConfirm(true);
+            }}
+            danger
+          />
+          <View style={{
+            backgroundColor: C.surface,
+            paddingHorizontal: 20,
+            paddingVertical: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: C.divider,
+          }}>
+            <Text style={{ fontSize: 12, color: C.textTertiary, lineHeight: 18 }}>
+              {t('deleteAllDataDesc')}
+            </Text>
+          </View>
+        </View>
       </ScrollView>
+
+      {/* Delete All Data Confirmation Modal */}
+      <Modal
+        visible={showDeleteConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteConfirm(false)}
+      >
+        <TouchableOpacity
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 24 }}
+          activeOpacity={1}
+          onPress={() => setShowDeleteConfirm(false)}
+        >
+          <TouchableOpacity activeOpacity={1} onPress={() => {}}>
+            <View style={{
+              backgroundColor: C.surface,
+              borderRadius: 20,
+              padding: 24,
+              width: '100%',
+              maxWidth: 340,
+              gap: 12,
+            }}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: C.danger, textAlign: 'center' }}>
+                {t('deleteAllDataConfirmTitle')}
+              </Text>
+              <Text style={{ fontSize: 14, color: C.textSecondary, textAlign: 'center', lineHeight: 20 }}>
+                {t('deleteAllDataConfirmDesc')}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+                <AnimatedPressable
+                  onPress={() => setShowDeleteConfirm(false)}
+                  style={{ flex: 1 }}
+                >
+                  <View style={{
+                    height: 46,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: C.border,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}>
+                    <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>
+                      {t('cancel')}
+                    </Text>
+                  </View>
+                </AnimatedPressable>
+                <AnimatedPressable
+                  onPress={handleDeleteAllData}
+                  style={{ flex: 1 }}
+                >
+                  <View style={{
+                    height: 46,
+                    borderRadius: 12,
+                    backgroundColor: C.danger,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}>
+                    <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>
+                      {t('confirm')}
+                    </Text>
+                  </View>
+                </AnimatedPressable>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Language Picker Modal */}
       <Modal
