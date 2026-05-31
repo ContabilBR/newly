@@ -30,7 +30,7 @@ import {
   type RecordingPrefs,
   DEFAULT_RECORDING_PREFS,
 } from '@/utils/prefsStore';
-import { getScript, updateScript } from '@/utils/scriptStore';
+import { getScript, updateScript, listScripts } from '@/utils/scriptStore';
 import { TeleprompterSettings } from '@/types/script';
 
 const VIDEO_QUALITIES: RecordingPrefs['videoQuality'][] = ['720p', '1080p', '2160p'];
@@ -57,10 +57,14 @@ export default function RecordingSettingsScreen() {
   const { showToast } = useToast();
 
   const { scriptId } = useLocalSearchParams<{ scriptId?: string }>();
-  const hasScript = !!scriptId;
 
   const [prefs, setPrefs] = useState<RecordingPrefs>({ ...DEFAULT_RECORDING_PREFS });
   const [scriptSettings, setScriptSettings] = useState<TeleprompterSettings>({ ...DEFAULT_SCRIPT_SETTINGS });
+  const [effectiveScriptId, setEffectiveScriptId] = useState<string | undefined>(
+    scriptId && scriptId !== 'unsaved' ? scriptId : undefined
+  );
+
+  const hasScript = !!effectiveScriptId;
 
   useFocusEffect(
     useCallback(() => {
@@ -72,14 +76,38 @@ export default function RecordingSettingsScreen() {
         console.warn('[RecordingSettings] Failed to load prefs:', err);
       });
 
-      if (scriptId && scriptId !== 'unsaved') {
-        getScript(scriptId).then((s) => {
+      const sid = scriptId && scriptId !== 'unsaved' ? scriptId : undefined;
+      if (sid) {
+        setEffectiveScriptId(sid);
+        getScript(sid).then((s) => {
           if (s?.settings) {
-            console.log('[RecordingSettings] Script settings loaded for:', scriptId);
+            console.log('[RecordingSettings] Script settings loaded for:', sid);
             setScriptSettings((prev) => ({ ...prev, ...s.settings }));
           }
         }).catch((err) => {
           console.warn('[RecordingSettings] Failed to load script settings:', err);
+        });
+      } else {
+        // Recovery: scriptId is missing or 'unsaved' — find the most recently updated script
+        listScripts().then((all) => {
+          if (all.length === 0) {
+            console.warn('[RecordingSettings] No scripts found, appearance section will be unavailable');
+            setEffectiveScriptId(undefined);
+            return;
+          }
+          const sorted = [...all].sort((a, b) => {
+            const ta = new Date(a.updated_at || a.created_at || 0).getTime();
+            const tb = new Date(b.updated_at || b.created_at || 0).getTime();
+            return tb - ta;
+          });
+          const recovered = sorted[0];
+          console.log('[RecordingSettings] Recovered most recent script as effective:', recovered.id);
+          setEffectiveScriptId(recovered.id);
+          if (recovered.settings) {
+            setScriptSettings((prev) => ({ ...prev, ...recovered.settings }));
+          }
+        }).catch((err) => {
+          console.warn('[RecordingSettings] Recovery via listScripts failed:', err);
         });
       }
     }, [scriptId])
@@ -97,19 +125,22 @@ export default function RecordingSettingsScreen() {
   }, [prefs]);
 
   const updateAppearance = useCallback(async (patch: Partial<TeleprompterSettings>) => {
-    if (!scriptId || scriptId === 'unsaved') {
-      console.warn('[RecordingSettings] Cannot save appearance: invalid scriptId:', scriptId);
+    const sid = effectiveScriptId;
+    if (!sid) {
+      console.warn('[RecordingSettings] Cannot save appearance: no effective scriptId');
+      showToast(t('saveError'), 'error');
       return;
     }
-    console.log('[RecordingSettings] Updating script appearance:', patch);
+    console.log('[RecordingSettings] Updating script appearance for', sid, ':', patch);
     const next = { ...scriptSettings, ...patch };
     setScriptSettings(next);
     try {
-      await updateScript(scriptId, { settings: next });
+      await updateScript(sid, { settings: next });
     } catch (err) {
       console.warn('[RecordingSettings] Failed to save script settings:', err);
+      showToast(t('saveError'), 'error');
     }
-  }, [scriptId, scriptSettings]);
+  }, [effectiveScriptId, scriptSettings, showToast, t]);
 
   const handleSave = useCallback(() => {
     console.log('[RecordingSettings] Save & Back pressed');

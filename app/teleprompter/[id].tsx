@@ -175,9 +175,20 @@ export default function TeleprompterScreen() {
   const recordingStartedAtRef = useRef<number | null>(null);
   const recordingStartMsRef = useRef<number | null>(null);
 
+  // Tracks the real script id even before useLocalSearchParams reflects the post-replace value (Android async)
+  const resolvedIdRef = useRef<string | undefined>(
+    id && id !== 'unsaved' ? id : undefined
+  );
+
   useEffect(() => {
     speedRef.current = settings.scrollSpeed || 50;
   }, [settings.scrollSpeed]);
+
+  useEffect(() => {
+    if (id && id !== 'unsaved') {
+      resolvedIdRef.current = id;
+    }
+  }, [id]);
 
   // Load takes count for badge
   useEffect(() => {
@@ -278,6 +289,7 @@ export default function TeleprompterScreen() {
         settings: {},
       }).then((newScript) => {
         console.log('[Teleprompter] Inline script persisted with id:', newScript.id);
+        resolvedIdRef.current = newScript.id;
         setScript(newScript);
         setLoading(false);
         router.replace({
@@ -1115,8 +1127,9 @@ export default function TeleprompterScreen() {
 
             {/* Settings button — opens unified settings screen with script appearance + recording prefs */}
             <AnimatedPressable onPress={() => {
-              console.log('[Teleprompter] Settings button pressed, scriptId:', id);
-              router.push({ pathname: '/teleprompter/settings', params: { scriptId: id } });
+              const sid = resolvedIdRef.current ?? id;
+              console.log('[Teleprompter] Settings button pressed, resolved scriptId:', sid, '(closure id:', id, ')');
+              router.push({ pathname: '/teleprompter/settings', params: { scriptId: sid } });
             }}>
               <View style={styles.iconBtn}>
                 <Clapperboard size={18} color="#fff" />
