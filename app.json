@@ -1,92 +1,53 @@
 {
   "expo": {
-    "name": "PromptFlow",
-    "slug": "prompt-flow-app-opmgez",
+    "name": "Newly",
+    "slug": "Newly",
     "version": "1.0.0",
-    "orientation": "default",
-    "icon": "./assets/images/app-icon.png",
+    "orientation": "portrait",
+    "icon": "./assets/images/newly.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.promptroll.app",
+      "bundleIdentifier": "com.placeholder.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "PromptRoll uses the camera to record video while you read your script.",
-        "NSMicrophoneUsageDescription": "PromptRoll uses the microphone for voice-controlled scrolling and video recording.",
-        "NSPhotoLibraryUsageDescription": "PromptRoll accesses your photo library to save and retrieve your teleprompter recordings.",
-        "NSPhotoLibraryAddUsageDescription": "PromptRoll saves your recorded videos to your photo library.",
-        "NSSpeechRecognitionUsageDescription": "PromptRoll uses speech recognition to follow your voice while you read."
+        "NSPhotoLibraryUsageDescription": "Allow Newly to save recordings to your photo library."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/app-icon.png",
-        "backgroundColor": "#1a0f30"
+        "foregroundImage": "./assets/images/newly.png",
+        "backgroundColor": "#FFFFFF"
       },
-      "package": "com.promptroll.app",
+      "package": "com.placeholder.app",
       "permissions": [
-        "CAMERA",
-        "RECORD_AUDIO",
-        "READ_EXTERNAL_STORAGE",
         "READ_MEDIA_IMAGES",
         "READ_MEDIA_VIDEO",
-        "WRITE_MEDIA_VIDEO"
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_EXTERNAL_STORAGE"
       ]
     },
     "web": {
-      "favicon": "./assets/images/final_quest_240x240.png",
+      "favicon": "./assets/images/newly.png",
       "bundler": "metro"
     },
     "plugins": [
       "expo-font",
       "expo-router",
-      "react-native-vision-camera",
       "expo-web-browser",
-      "expo-secure-store",
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to record teleprompter sessions.",
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone to record audio with your teleprompter videos.",
-          "recordAudioAndroid": true
-        }
-      ],
-      [
-        "expo-media-library",
-        {
-          "photosPermission": "Allow $(PRODUCT_NAME) to save your teleprompter recordings to your photo library.",
-          "savePhotosPermission": "Allow $(PRODUCT_NAME) to save your teleprompter recordings to your photo library.",
-          "isAccessMediaLocationEnabled": false,
-          "granularPermissions": [
-            "photo",
-            "video"
-          ]
-        }
-      ],
-      [
-        "expo-screen-orientation",
-        {
-          "initialOrientation": "DEFAULT"
-        }
-      ],
-      "expo-video",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/app-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#000000"
-        }
-      ]
+      "expo-secure-store"
     ],
-    "scheme": "promptflow",
+    "scheme": "natively",
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
-      "backendUrl": "https://yekzzabe5ppwt7wjzsfguyrck5aurfxt.app.specular.dev"
+      "router": {}
     }
   }
 }
