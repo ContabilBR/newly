@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PromptFlow",
-    "slug": "promptflow",
+    "slug": "prompt-flow-app-opmgez",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/app-icon.png",
@@ -85,7 +85,7 @@
     },
     "extra": {
       "router": {},
-      "backendUrl": "https://4pns8csnjvgznkqy9d9wnmscrtw98vfu.app.specular.dev"
+      "backendUrl": "https://yekzzabe5ppwt7wjzsfguyrck5aurfxt.app.specular.dev"
     }
   }
 }
