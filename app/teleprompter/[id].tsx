@@ -135,7 +135,7 @@ export default function TeleprompterScreen() {
   const [showOverlay, setShowOverlay] = useState(true);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [containerHeight, setContainerHeight] = useState(winHeight);
-  const [voiceSync, setVoiceSync] = useState(false);
+  const [micOn, setMicOn] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
@@ -491,14 +491,14 @@ export default function TeleprompterScreen() {
       console.log('[Teleprompter] recordAsync started, quality:', quality, 'facing:', recPrefs.cameraFacing);
       let video: { uri: string } | undefined;
       try {
-        video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !voiceSync }) as { uri: string } | undefined;
+        video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !micOn }) as { uri: string } | undefined;
       } catch (qualityErr: any) {
         const msg = String(qualityErr?.message || qualityErr?.code || '');
         if (quality !== '720p' && (msg.includes('quality') || msg.includes('unsupported'))) {
           console.warn('[Teleprompter] Quality not supported, falling back to 720p:', qualityErr);
           showToast(t('qualityNotSupported'), 'info');
           quality = '720p';
-          video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !voiceSync }) as { uri: string } | undefined;
+          video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !micOn }) as { uri: string } | undefined;
         } else {
           throw qualityErr;
         }
@@ -576,7 +576,7 @@ export default function TeleprompterScreen() {
       }
     }
     return true;
-  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight]);
+  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight, micOn]);
 
   const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
@@ -730,12 +730,12 @@ export default function TeleprompterScreen() {
     router.back();
   }, [stopScrolling, stopTimer, router]);
 
-  const handleToggleVoiceSync = useCallback(() => {
-    console.log('[Teleprompter] Voice sync toggled:', !voiceSync);
+  const handleToggleMic = useCallback(() => {
+    console.log('[Teleprompter] Mic toggled:', !micOn);
     if (Platform.OS === 'ios') Haptics.selectionAsync();
-    setVoiceSync((prev) => !prev);
-    showToast(voiceSync ? 'Voice sync disabled' : 'Voice sync enabled (best effort)', 'info');
-  }, [voiceSync]);
+    setMicOn((prev) => !prev);
+    showToast(micOn ? 'Mic off' : 'Mic on', 'info');
+  }, [micOn]);
 
   const handleSwapCamera = useCallback(async () => {
     console.log('[Teleprompter] Swap camera pressed — isRecording:', isRecording);
@@ -829,7 +829,7 @@ export default function TeleprompterScreen() {
             ]}
             facing={recPrefs.cameraFacing}
             mode="video"
-            mute={!voiceSync}
+            mute={!micOn}
             onCameraReady={() => {
               console.log('[Teleprompter] Camera ready');
               setCameraReady(true);
@@ -1069,9 +1069,9 @@ export default function TeleprompterScreen() {
               </View>
             </AnimatedPressable>
 
-            <AnimatedPressable onPress={handleToggleVoiceSync}>
-              <View style={[styles.iconBtn, voiceSync && styles.iconBtnActive]}>
-                {voiceSync ? <Mic size={18} color="#d946ef" /> : <MicOff size={18} color="#fff" />}
+            <AnimatedPressable onPress={handleToggleMic}>
+              <View style={[styles.iconBtn, micOn && styles.iconBtnActive]}>
+                {micOn ? <Mic size={18} color="#d946ef" /> : <MicOff size={18} color="#fff" />}
               </View>
             </AnimatedPressable>
 
