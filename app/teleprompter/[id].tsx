@@ -53,8 +53,7 @@ import {
   SwitchCamera,
   Clapperboard,
 } from 'lucide-react-native';
-import { Camera, CameraRef, useCameraDevice, useCameraPermission, useMicrophonePermission, useVideoOutput } from 'react-native-vision-camera';
-import type { Recorder } from 'react-native-vision-camera';
+import { Camera, useCameraDevice, useCameraPermission, useMicrophonePermission } from 'react-native-vision-camera';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { getScript, updateScript, createScript, createTake, moveTakeToStorage, countTakes } from '@/utils/scriptStore';
@@ -151,10 +150,7 @@ export default function TeleprompterScreen() {
   const { hasPermission: hasCamPermission, requestPermission: requestCameraPermission } = useCameraPermission();
   const { hasPermission: hasMicPermission, requestPermission: requestMicPermission } = useMicrophonePermission();
   const [cameraReady, setCameraReady] = useState(false);
-  const cameraRef = useRef<CameraRef | null>(null);
-  const recorderRef = useRef<Recorder | null>(null);
-  // videoOutput is created with enableAudio driven by micOn; re-created when micOn changes
-  const videoOutput = useVideoOutput({ enableAudio: micOn });
+  const cameraRef = useRef<Camera | null>(null);
   const [takesCount, setTakesCount] = useState(0);
 
   // Pulsing animation for PAUSED state
@@ -346,9 +342,8 @@ export default function TeleprompterScreen() {
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       recordingStartedAtRef.current = null;
       recordingStartMsRef.current = null;
-      if (recorderRef.current) {
-        recorderRef.current.stopRecording().catch(() => {});
-        recorderRef.current = null;
+      if (cameraRef.current) {
+        cameraRef.current.stopRecording().catch(() => {});
       }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -504,17 +499,23 @@ export default function TeleprompterScreen() {
         return false;
       }
 
-      try {
-        const recorder = await videoOutput.createRecorder({});
-        recorderRef.current = recorder;
+      if (!cameraRef.current) {
+        console.warn('[Teleprompter] Camera ref not ready');
+        stopAudioAnimation();
+        setIsRecording(false);
+        setIsPaused(false);
+        if (recordingInterval.current) { clearInterval(recordingInterval.current); recordingInterval.current = null; }
+        showToast(t('cameraUnavailable'), 'error');
+        return false;
+      }
 
-        await recorder.startRecording(
-          async (filePath) => {
-            recorderRef.current = null;
+      try {
+        cameraRef.current.startRecording({
+          onRecordingFinished: async (video) => {
             const durationMs = recordingStartMsRef.current
               ? Date.now() - recordingStartMsRef.current
               : 0;
-            console.log('[Teleprompter] Recording finished, path:', filePath, 'durationMs:', durationMs);
+            console.log('[Teleprompter] Recording finished, path:', video.path, 'durationMs:', durationMs);
 
             stopAudioAnimation();
             setIsRecording(false);
@@ -525,7 +526,7 @@ export default function TeleprompterScreen() {
             }
             setRecordingSeconds(0);
 
-            const uri = filePath.startsWith('file://') ? filePath : `file://${filePath}`;
+            const uri = video.path.startsWith('file://') ? video.path : `file://${video.path}`;
 
             try {
               const takeId = genUUID();
@@ -561,8 +562,7 @@ export default function TeleprompterScreen() {
               showToast(t('recordingError'), 'error');
             }
           },
-          (error: Error) => {
-            recorderRef.current = null;
+          onRecordingError: (error: any) => {
             console.warn('[Teleprompter] startRecording error:', error);
             stopAudioAnimation();
             setIsRecording(false);
@@ -574,7 +574,7 @@ export default function TeleprompterScreen() {
             recordingStartedAtRef.current = null;
             recordingStartMsRef.current = null;
 
-            const code = String((error as any)?.code || error?.message || '');
+            const code = String(error?.code || error?.message || '');
             if (code.includes('recorder')) {
               showToast(t('recordingFailedNoData'), 'error');
             } else if (code.includes('device') || code.includes('unavailable')) {
@@ -583,9 +583,8 @@ export default function TeleprompterScreen() {
               showToast(t('recordingFailedGeneric'), 'error');
             }
           },
-        );
+        });
       } catch (e: any) {
-        recorderRef.current = null;
         console.warn('[Teleprompter] startRecording threw:', e);
         stopAudioAnimation();
         setIsRecording(false);
@@ -608,7 +607,7 @@ export default function TeleprompterScreen() {
       showToast(t('recordingFailedGeneric'), 'error');
     }
     return true;
-  }, [isRecording, hasCamPermission, hasMicPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight, micOn, cameraDevice, videoOutput]);
+  }, [isRecording, hasCamPermission, hasMicPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight, micOn, cameraDevice]);
 
   const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
@@ -624,7 +623,7 @@ export default function TeleprompterScreen() {
       }
       console.log('[Teleprompter] Stopping recording via stopRecording()');
       try {
-        await recorderRef.current?.stopRecording();
+        await cameraRef.current?.stopRecording();
       } catch (e) {
         console.warn('[Teleprompter] stopRecording failed:', e);
       }
@@ -858,8 +857,9 @@ export default function TeleprompterScreen() {
             style={StyleSheet.absoluteFillObject}
             device={cameraDevice}
             isActive={true}
-            outputs={[videoOutput]}
-            onStarted={() => {
+            video={true}
+            audio={micOn}
+            onInitialized={() => {
               console.log('[Teleprompter] Camera ready');
               setCameraReady(true);
             }}
