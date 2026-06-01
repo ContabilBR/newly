@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Newly",
-    "slug": "Newly",
+    "name": "PromptFlow",
+    "slug": "promptflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -42,12 +42,13 @@
       "expo-web-browser",
       "expo-secure-store"
     ],
-    "scheme": "natively",
+    "scheme": "promptflow",
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
-      "router": {}
+      "router": {},
+      "backendUrl": "https://yekzzabe5ppwt7wjzsfguyrck5aurfxt.app.specular.dev"
     }
   }
 }
