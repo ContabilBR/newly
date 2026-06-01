@@ -101,6 +101,7 @@ function formatTimer(seconds: number): string {
 }
 
 export default function TeleprompterScreen() {
+  console.log('>>> VISION-CAMERA V4 ATIVO <<<');
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string; title?: string; content?: string; language?: string }>();
   const { id, title: paramTitle, content: paramContent, language: paramLanguage } = params;
@@ -867,6 +868,7 @@ export default function TeleprompterScreen() {
               console.warn('[Teleprompter] Camera error:', err);
             }}
           />
+          <Text style={{ position: 'absolute', top: 50, alignSelf: 'center', color: 'lime', fontSize: 16, zIndex: 999 }}>VISION-CAMERA ATIVO</Text>
           {/* Dim overlay so text stays readable */}
           <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
         </View>
