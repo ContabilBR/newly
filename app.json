@@ -40,6 +40,7 @@
     "plugins": [
       "expo-font",
       "expo-router",
+      "react-native-vision-camera",
       "expo-web-browser",
       "expo-secure-store",
       [

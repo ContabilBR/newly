@@ -2,7 +2,7 @@
  * Teleprompter screen — recording, pause/resume, landscape layout, recording prefs.
  *
  * PAUSE STRATEGY (UX-assisted):
- *   expo-camera SDK 54 does NOT expose pauseRecording()/resumeRecording().
+ *   Camera capture uses react-native-vision-camera (migrated from expo-camera).
  *   When the user taps "pause", we freeze the auto-scroll and the visible timer,
  *   but the underlying camera recording continues uninterrupted.
  *   A banner "Em pausa — texto pausado, gravação continua" is shown.
@@ -53,7 +53,8 @@ import {
   SwitchCamera,
   Clapperboard,
 } from 'lucide-react-native';
-import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
+import { Camera, CameraRef, useCameraDevice, useCameraPermission, useMicrophonePermission, useVideoOutput } from 'react-native-vision-camera';
+import type { Recorder } from 'react-native-vision-camera';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
 import { getScript, updateScript, createScript, createTake, moveTakeToStorage, countTakes } from '@/utils/scriptStore';
@@ -146,10 +147,14 @@ export default function TeleprompterScreen() {
    */
   const [isPaused, setIsPaused] = useState(false);
 
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
-  const [micPermission, requestMicPermission] = useMicrophonePermissions();
+  const cameraDevice = useCameraDevice(recPrefs.cameraFacing === 'front' ? 'front' : 'back');
+  const { hasPermission: hasCamPermission, requestPermission: requestCameraPermission } = useCameraPermission();
+  const { hasPermission: hasMicPermission, requestPermission: requestMicPermission } = useMicrophonePermission();
   const [cameraReady, setCameraReady] = useState(false);
-  const cameraRef = useRef<CameraView | null>(null);
+  const cameraRef = useRef<CameraRef | null>(null);
+  const recorderRef = useRef<Recorder | null>(null);
+  // videoOutput is created with enableAudio driven by micOn; re-created when micOn changes
+  const videoOutput = useVideoOutput({ enableAudio: micOn });
   const [takesCount, setTakesCount] = useState(0);
 
   // Pulsing animation for PAUSED state
@@ -266,11 +271,11 @@ export default function TeleprompterScreen() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     (async () => {
-      if (!cameraPermission?.granted) {
+      if (!hasCamPermission) {
         console.log('[Teleprompter] Requesting camera permission');
         await requestCameraPermission();
       }
-      if (!micPermission?.granted) {
+      if (!hasMicPermission) {
         console.log('[Teleprompter] Requesting microphone permission');
         await requestMicPermission();
       }
@@ -341,8 +346,9 @@ export default function TeleprompterScreen() {
       if (recordingInterval.current) clearInterval(recordingInterval.current);
       recordingStartedAtRef.current = null;
       recordingStartMsRef.current = null;
-      if (cameraRef.current) {
-        cameraRef.current.stopRecording?.();
+      if (recorderRef.current) {
+        recorderRef.current.stopRecording().catch(() => {});
+        recorderRef.current = null;
       }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -449,18 +455,18 @@ export default function TeleprompterScreen() {
       }
       return false;
     }
-    if (!cameraPermission?.granted) {
+    if (!hasCamPermission) {
       console.log('[Teleprompter] Requesting camera permission for auto-record');
-      const res = await requestCameraPermission();
-      if (!res.granted) {
+      const ok = await requestCameraPermission();
+      if (!ok) {
         console.log('[Teleprompter] Camera permission denied — skipping auto-record');
         return false;
       }
     }
-    if (!micPermission?.granted) {
+    if (micOn && !hasMicPermission) {
       console.log('[Teleprompter] Requesting mic permission for auto-record');
-      const micRes = await requestMicPermission();
-      if (!micRes.granted) {
+      const micOk = await requestMicPermission();
+      if (!micOk) {
         console.warn('[Teleprompter] Mic permission denied — recording without audio may fail');
         showToast(t('micPermissionDenied'), 'error');
         return false;
@@ -486,97 +492,123 @@ export default function TeleprompterScreen() {
         setRecordingSeconds((prev) => prev + 1);
       }, 1000);
 
-      // Determine video quality — try requested quality, fall back to 720p
-      let quality: '720p' | '1080p' | '2160p' = recPrefs.videoQuality;
-      console.log('[Teleprompter] recordAsync started, quality:', quality, 'facing:', recPrefs.cameraFacing);
-      let video: { uri: string } | undefined;
-      try {
-        video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !micOn }) as { uri: string } | undefined;
-      } catch (qualityErr: any) {
-        const msg = String(qualityErr?.message || qualityErr?.code || '');
-        if (quality !== '720p' && (msg.includes('quality') || msg.includes('unsupported'))) {
-          console.warn('[Teleprompter] Quality not supported, falling back to 720p:', qualityErr);
-          showToast(t('qualityNotSupported'), 'info');
-          quality = '720p';
-          video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !micOn }) as { uri: string } | undefined;
-        } else {
-          throw qualityErr;
-        }
-      }
+      console.log('[Teleprompter] startRecording: facing:', recPrefs.cameraFacing);
 
-      const durationMs = recordingStartMsRef.current
-        ? Date.now() - recordingStartMsRef.current
-        : 0;
-      console.log('[Teleprompter] Recording finished, uri:', video?.uri, 'durationMs:', durationMs);
-
-      stopAudioAnimation();
-      setIsRecording(false);
-      setIsPaused(false);
-      if (recordingInterval.current) {
-        clearInterval(recordingInterval.current);
-        recordingInterval.current = null;
-      }
-      setRecordingSeconds(0);
-
-      if (video?.uri) {
-        try {
-          const takeId = genUUID();
-          const finalUri = await moveTakeToStorage(video.uri, takeId);
-
-          // Auto-save to PromptRoll album (with permission fallback)
-          const albumResult = await saveToPromptrollAlbum(finalUri);
-          if (!albumResult.ok) {
-            if (albumResult.reason === 'PERMISSION_DENIED') {
-              showToast(t('albumPermissionDenied'), 'error');
-            } else {
-              showToast(t('albumSaveError'), 'error');
-            }
-          }
-
-          const scriptId = id && id !== 'unsaved' ? id : 'unsaved';
-          const orientation = winWidth > winHeight ? 'landscape' : 'portrait';
-          const take = await createTake({
-            scriptId,
-            uri: finalUri,
-            durationMs,
-            createdAt: new Date().toISOString(),
-            savedToGallery: albumResult.ok,
-            orientation,
-          } as any);
-          console.log('[Teleprompter] Take created:', take.id, 'savedToAlbum:', albumResult.ok);
-          setTakesCount((prev) => prev + 1);
-          router.push({
-            pathname: '/teleprompter/review/[takeId]',
-            params: { takeId: take.id, scriptId },
-          });
-        } catch (saveErr) {
-          console.warn('[Teleprompter] createTake failed:', saveErr);
-          showToast(t('recordingError'), 'error');
-        }
-      }
-    } catch (e: any) {
-      console.warn('[Teleprompter] recordAsync rejected:', e);
-      stopAudioAnimation();
-      setIsRecording(false);
-      setIsPaused(false);
-      if (recordingInterval.current) {
-        clearInterval(recordingInterval.current);
-        recordingInterval.current = null;
-      }
-      recordingStartedAtRef.current = null;
-      recordingStartMsRef.current = null;
-
-      const code = e?.code || e?.message || '';
-      if (typeof code === 'string' && code.includes('ERR_VIDEO_RECORDING_FAILED')) {
-        showToast(t('recordingFailedNoData'), 'error');
-      } else if (typeof code === 'string' && code.includes('CAMERA_UNAVAILABLE')) {
+      if (!cameraDevice) {
+        console.warn('[Teleprompter] No camera device available');
+        stopAudioAnimation();
+        setIsRecording(false);
+        setIsPaused(false);
+        if (recordingInterval.current) { clearInterval(recordingInterval.current); recordingInterval.current = null; }
         showToast(t('cameraUnavailable'), 'error');
-      } else {
+        return false;
+      }
+
+      try {
+        const recorder = await videoOutput.createRecorder({});
+        recorderRef.current = recorder;
+
+        await recorder.startRecording(
+          async (filePath) => {
+            recorderRef.current = null;
+            const durationMs = recordingStartMsRef.current
+              ? Date.now() - recordingStartMsRef.current
+              : 0;
+            console.log('[Teleprompter] Recording finished, path:', filePath, 'durationMs:', durationMs);
+
+            stopAudioAnimation();
+            setIsRecording(false);
+            setIsPaused(false);
+            if (recordingInterval.current) {
+              clearInterval(recordingInterval.current);
+              recordingInterval.current = null;
+            }
+            setRecordingSeconds(0);
+
+            const uri = filePath.startsWith('file://') ? filePath : `file://${filePath}`;
+
+            try {
+              const takeId = genUUID();
+              const finalUri = await moveTakeToStorage(uri, takeId);
+
+              const albumResult = await saveToPromptrollAlbum(finalUri);
+              if (!albumResult.ok) {
+                if (albumResult.reason === 'PERMISSION_DENIED') {
+                  showToast(t('albumPermissionDenied'), 'error');
+                } else {
+                  showToast(t('albumSaveError'), 'error');
+                }
+              }
+
+              const scriptId = id && id !== 'unsaved' ? id : 'unsaved';
+              const orientation = winWidth > winHeight ? 'landscape' : 'portrait';
+              const take = await createTake({
+                scriptId,
+                uri: finalUri,
+                durationMs,
+                createdAt: new Date().toISOString(),
+                savedToGallery: albumResult.ok,
+                orientation,
+              } as any);
+              console.log('[Teleprompter] Take created:', take.id, 'savedToAlbum:', albumResult.ok);
+              setTakesCount((prev) => prev + 1);
+              router.push({
+                pathname: '/teleprompter/review/[takeId]',
+                params: { takeId: take.id, scriptId },
+              });
+            } catch (saveErr) {
+              console.warn('[Teleprompter] createTake failed:', saveErr);
+              showToast(t('recordingError'), 'error');
+            }
+          },
+          (error: Error) => {
+            recorderRef.current = null;
+            console.warn('[Teleprompter] startRecording error:', error);
+            stopAudioAnimation();
+            setIsRecording(false);
+            setIsPaused(false);
+            if (recordingInterval.current) {
+              clearInterval(recordingInterval.current);
+              recordingInterval.current = null;
+            }
+            recordingStartedAtRef.current = null;
+            recordingStartMsRef.current = null;
+
+            const code = String((error as any)?.code || error?.message || '');
+            if (code.includes('recorder')) {
+              showToast(t('recordingFailedNoData'), 'error');
+            } else if (code.includes('device') || code.includes('unavailable')) {
+              showToast(t('cameraUnavailable'), 'error');
+            } else {
+              showToast(t('recordingFailedGeneric'), 'error');
+            }
+          },
+        );
+      } catch (e: any) {
+        recorderRef.current = null;
+        console.warn('[Teleprompter] startRecording threw:', e);
+        stopAudioAnimation();
+        setIsRecording(false);
+        setIsPaused(false);
+        if (recordingInterval.current) {
+          clearInterval(recordingInterval.current);
+          recordingInterval.current = null;
+        }
         showToast(t('recordingFailedGeneric'), 'error');
       }
+    } catch (outerErr: any) {
+      console.warn('[Teleprompter] Unexpected error in startRecording:', outerErr);
+      stopAudioAnimation();
+      setIsRecording(false);
+      setIsPaused(false);
+      if (recordingInterval.current) {
+        clearInterval(recordingInterval.current);
+        recordingInterval.current = null;
+      }
+      showToast(t('recordingFailedGeneric'), 'error');
     }
     return true;
-  }, [isRecording, cameraPermission, micPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight, micOn]);
+  }, [isRecording, hasCamPermission, hasMicPermission, requestCameraPermission, requestMicPermission, t, id, router, startAudioAnimation, stopAudioAnimation, recPrefs, winWidth, winHeight, micOn, cameraDevice, videoOutput]);
 
   const handleToggleRecording = useCallback(async () => {
     console.log('[Teleprompter] Recording toggled:', !isRecording);
@@ -592,7 +624,7 @@ export default function TeleprompterScreen() {
       }
       console.log('[Teleprompter] Stopping recording via stopRecording()');
       try {
-        await cameraRef.current?.stopRecording();
+        await recorderRef.current?.stopRecording();
       } catch (e) {
         console.warn('[Teleprompter] stopRecording failed:', e);
       }
@@ -813,7 +845,7 @@ export default function TeleprompterScreen() {
     <View style={{ flex: 1, backgroundColor: settings.backgroundColor || '#000', flexDirection: isLandscape ? 'row' : 'column' }}>
 
       {/* ── Camera preview ── */}
-      {cameraPermission?.granted && (
+      {hasCamPermission && cameraDevice && (
         <View
           style={isLandscape
             ? { width: cameraWidth, height: winHeight }
@@ -821,20 +853,19 @@ export default function TeleprompterScreen() {
           }
           pointerEvents="none"
         >
-          <CameraView
+          <Camera
             ref={cameraRef}
-            style={[
-              StyleSheet.absoluteFillObject,
-              { transform: [{ scaleX: cameraScaleX }] },
-            ]}
-            facing={recPrefs.cameraFacing}
-            mode="video"
-            mute={!micOn}
-            onCameraReady={() => {
+            style={StyleSheet.absoluteFillObject}
+            device={cameraDevice}
+            isActive={true}
+            outputs={[videoOutput]}
+            onStarted={() => {
               console.log('[Teleprompter] Camera ready');
               setCameraReady(true);
             }}
-            videoQuality={recPrefs.videoQuality === '2160p' ? '2160p' : recPrefs.videoQuality}
+            onError={(err) => {
+              console.warn('[Teleprompter] Camera error:', err);
+            }}
           />
           {/* Dim overlay so text stays readable */}
           <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
