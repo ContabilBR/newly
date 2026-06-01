@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PromptFlow",
-    "slug": "prompt-flow-app-opmgez",
+    "slug": "promptflow",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/app-icon.png",
