@@ -268,14 +268,9 @@ export default function TeleprompterScreen() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     (async () => {
-      if (!hasCamPermission) {
-        console.log('[Teleprompter] Requesting camera permission');
-        await requestCameraPermission();
-      }
-      if (!hasMicPermission) {
-        console.log('[Teleprompter] Requesting microphone permission');
-        await requestMicPermission();
-      }
+      const cam = await requestCameraPermission();
+      const mic = await requestMicPermission();
+      console.log('PERMISSOES:', { cam, mic });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -868,7 +863,6 @@ export default function TeleprompterScreen() {
               console.warn('[Teleprompter] Camera error:', err);
             }}
           />
-          <Text style={{ position: 'absolute', top: 50, alignSelf: 'center', color: 'lime', fontSize: 16, zIndex: 999 }}>VISION-CAMERA ATIVO</Text>
           {/* Dim overlay so text stays readable */}
           <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
         </View>
@@ -1083,6 +1077,10 @@ export default function TeleprompterScreen() {
                 {timerDisplay}
               </Text>
             </View>
+
+            <Text style={{ color: 'lime', fontSize: 12 }}>
+              VC | cam:{String(hasCamPermission)} mic:{String(hasMicPermission)} micOn:{String(micOn)}
+            </Text>
 
             <AnimatedPressable onPress={() => {
               console.log('[Teleprompter] Mirror H toggled');
