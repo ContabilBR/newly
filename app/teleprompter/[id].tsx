@@ -491,14 +491,14 @@ export default function TeleprompterScreen() {
       console.log('[Teleprompter] recordAsync started, quality:', quality, 'facing:', recPrefs.cameraFacing);
       let video: { uri: string } | undefined;
       try {
-        video = await cameraRef.current.recordAsync({ maxDuration: 3600 }) as { uri: string } | undefined;
+        video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !voiceSync }) as { uri: string } | undefined;
       } catch (qualityErr: any) {
         const msg = String(qualityErr?.message || qualityErr?.code || '');
         if (quality !== '720p' && (msg.includes('quality') || msg.includes('unsupported'))) {
           console.warn('[Teleprompter] Quality not supported, falling back to 720p:', qualityErr);
           showToast(t('qualityNotSupported'), 'info');
           quality = '720p';
-          video = await cameraRef.current.recordAsync({ maxDuration: 3600 }) as { uri: string } | undefined;
+          video = await cameraRef.current.recordAsync({ maxDuration: 3600, mute: !voiceSync }) as { uri: string } | undefined;
         } else {
           throw qualityErr;
         }
@@ -829,7 +829,7 @@ export default function TeleprompterScreen() {
             ]}
             facing={recPrefs.cameraFacing}
             mode="video"
-            mute={false}
+            mute={!voiceSync}
             onCameraReady={() => {
               console.log('[Teleprompter] Camera ready');
               setCameraReady(true);
