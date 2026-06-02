@@ -1,4 +1,4 @@
-# PromptFlow
+# PromptRoll
 
 A modern, cross-platform teleprompter app for content creators, presenters, and speakers.
 

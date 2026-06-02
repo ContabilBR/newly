@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "PromptFlow",
-    "slug": "promptflow",
+    "name": "PromptRoll",
+    "slug": "prompt-flow-app-opmgez",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.placeholder.app",
+      "bundleIdentifier": "com.promptroll.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "PromptRoll needs camera access to record your teleprompter videos.",
@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/images/newly.png",
         "backgroundColor": "#0A0F1C"
       },
-      "package": "com.placeholder.app",
+      "package": "com.promptroll.app",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
@@ -65,13 +65,13 @@
         }
       ]
     ],
-    "scheme": "promptflow",
+    "scheme": "promptroll",
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
       "router": {},
-      "backendUrl": "https://yekzzabe5ppwt7wjzsfguyrck5aurfxt.app.specular.dev"
+      "backendUrl": "https://prod-proj-yz7ay66qujuexa6xtejsd-liwg5h36mq-ey.a.run.app"
     }
   }
 }
