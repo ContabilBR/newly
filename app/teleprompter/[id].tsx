@@ -1078,10 +1078,6 @@ export default function TeleprompterScreen() {
               </Text>
             </View>
 
-            <Text style={{ color: 'lime', fontSize: 12 }}>
-              VC | cam:{String(hasCamPermission)} mic:{String(hasMicPermission)} micOn:{String(micOn)}
-            </Text>
-
             <AnimatedPressable onPress={() => {
               console.log('[Teleprompter] Mirror H toggled');
               updateSettings({ mirrorHorizontal: !settings.mirrorHorizontal });
