@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PromptFlow",
-    "slug": "prompt-flow-app-opmgez",
+    "slug": "promptflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
+      "backgroundColor": "#0A0F1C"
     },
     "ios": {
       "supportsTablet": true,
@@ -25,7 +25,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/newly.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#0A0F1C"
       },
       "package": "com.placeholder.app",
       "permissions": [
