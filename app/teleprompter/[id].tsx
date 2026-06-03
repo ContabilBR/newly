@@ -100,6 +100,10 @@ function formatTimer(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+// Approximate height of the bottom controls bar (speed slider + playback row + paddings).
+// Used to position the floating REC pill just above the controls.
+const CONTROLS_HEIGHT = 140;
+
 export default function TeleprompterScreen() {
   console.log('>>> VISION-CAMERA V4 ATIVO <<<');
   const { t } = useTranslation();
@@ -830,10 +834,6 @@ export default function TeleprompterScreen() {
   const cameraWidth = isLandscape ? winWidth * 0.4 : winWidth;
   const textWidth = isLandscape ? winWidth * 0.6 : winWidth;
 
-  // REC pill position: top-right in landscape, top-left in portrait
-  const recPillLeft = isLandscape ? undefined : 20;
-  const recPillRight = isLandscape ? 16 : undefined;
-
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
@@ -909,15 +909,17 @@ export default function TeleprompterScreen() {
             }}
             style={{
               position: 'absolute',
-              top: insets.top + 16,
-              left: recPillLeft,
-              right: recPillRight,
+              bottom: insets.bottom + CONTROLS_HEIGHT + 16,
+              left: 0,
+              right: 0,
+              alignItems: 'center',
               zIndex: 200,
             }}
           >
             <Animated.View style={{
               flexDirection: 'row',
               alignItems: 'center',
+              alignSelf: 'center',
               gap: 10,
               backgroundColor: isPaused ? '#f59e0b' : '#ef4444',
               borderRadius: 24,
