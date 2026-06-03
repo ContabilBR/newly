@@ -495,6 +495,8 @@ export default function TeleprompterScreen() {
         stopAudioAnimation();
         setIsRecording(false);
         setIsPaused(false);
+        setIsPlaying(false);
+        stopScrolling();
         if (recordingInterval.current) { clearInterval(recordingInterval.current); recordingInterval.current = null; }
         showToast(t('cameraUnavailable'), 'error');
         return false;
@@ -505,6 +507,8 @@ export default function TeleprompterScreen() {
         stopAudioAnimation();
         setIsRecording(false);
         setIsPaused(false);
+        setIsPlaying(false);
+        stopScrolling();
         if (recordingInterval.current) { clearInterval(recordingInterval.current); recordingInterval.current = null; }
         showToast(t('cameraUnavailable'), 'error');
         return false;
@@ -521,6 +525,8 @@ export default function TeleprompterScreen() {
             stopAudioAnimation();
             setIsRecording(false);
             setIsPaused(false);
+            setIsPlaying(false);
+            stopScrolling();
             if (recordingInterval.current) {
               clearInterval(recordingInterval.current);
               recordingInterval.current = null;
