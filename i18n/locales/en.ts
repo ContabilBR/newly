@@ -196,6 +196,7 @@ export default {
   quality1080p: '1080p',
   quality4k: '4K',
   cannotSwitchWhileRecording: 'Cannot switch camera while recording',
+  micCannotChangeWhileRecording: 'Set the microphone before starting the recording.',
   qualityNotSupported: 'Quality not supported, using 720p',
   newTake: 'New take',
   keepAndRecordAnother: 'Keep & record another',

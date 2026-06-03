@@ -137,6 +137,7 @@ export default function TeleprompterScreen() {
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [containerHeight, setContainerHeight] = useState(winHeight);
   const [micOn, setMicOn] = useState(false);
+  const [cameraKey, setCameraKey] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
@@ -758,11 +759,16 @@ export default function TeleprompterScreen() {
   }, [stopScrolling, stopTimer, router]);
 
   const handleToggleMic = useCallback(() => {
+    if (isRecording) {
+      showToast(t('micCannotChangeWhileRecording'), 'info');
+      return;
+    }
     console.log('[Teleprompter] Mic toggled:', !micOn);
     if (Platform.OS === 'ios') Haptics.selectionAsync();
     setMicOn((prev) => !prev);
+    setCameraKey((k) => k + 1);
     showToast(micOn ? 'Mic off' : 'Mic on', 'info');
-  }, [micOn]);
+  }, [isRecording, micOn, t]);
 
   const handleSwapCamera = useCallback(async () => {
     console.log('[Teleprompter] Swap camera pressed — isRecording:', isRecording);
@@ -849,6 +855,7 @@ export default function TeleprompterScreen() {
           pointerEvents="none"
         >
           <Camera
+            key={cameraKey}
             ref={cameraRef}
             style={StyleSheet.absoluteFillObject}
             device={cameraDevice}

@@ -196,6 +196,7 @@ export default {
   quality1080p: '1080p',
   quality4k: '4K',
   cannotSwitchWhileRecording: '录制中无法切换摄像头',
+  micCannotChangeWhileRecording: '请在开始录制前设置麦克风。',
   qualityNotSupported: '不支持该质量，使用 720p',
   newTake: '新镜次',
   keepAndRecordAnother: '保留并再录一次',
