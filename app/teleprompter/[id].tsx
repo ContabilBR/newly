@@ -900,87 +900,6 @@ export default function TeleprompterScreen() {
           </View>
         )}
 
-        {/* REC pill / PAUSED pill */}
-        {isRecording && (
-          <AnimatedPressable
-            onPress={() => {
-              console.log('[Teleprompter] REC pill tapped — stopping recording');
-              handleToggleRecording();
-            }}
-            style={{
-              position: 'absolute',
-              bottom: insets.bottom + CONTROLS_HEIGHT + 16,
-              left: 0,
-              right: 0,
-              alignItems: 'center',
-              zIndex: 200,
-            }}
-          >
-            <Animated.View style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              alignSelf: 'center',
-              gap: 10,
-              backgroundColor: isPaused ? '#f59e0b' : '#ef4444',
-              borderRadius: 24,
-              paddingLeft: 14,
-              paddingRight: 18,
-              paddingVertical: 10,
-              shadowColor: isPaused ? '#f59e0b' : '#ef4444',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.6,
-              shadowRadius: 12,
-              elevation: 10,
-              borderWidth: 2,
-              borderColor: 'rgba(255,255,255,0.4)',
-              opacity: isPaused ? pausePulse : 1,
-            }}>
-              <View style={{
-                width: 12,
-                height: 12,
-                borderRadius: 6,
-                backgroundColor: '#fff',
-              }} />
-              <Text style={{
-                color: '#fff',
-                fontSize: 16,
-                fontWeight: '800',
-                letterSpacing: 0.5,
-              }}>
-                {isPaused ? t('recordingPaused') : 'REC '}
-                {!isPaused && recordingDisplay}
-              </Text>
-              {!isPaused && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 20 }}>
-                  {[audioBar1, audioBar2, audioBar3, audioBar4, audioBar5].map((bar, i) => (
-                    <Animated.View
-                      key={i}
-                      style={{
-                        width: 3,
-                        borderRadius: 2,
-                        backgroundColor: 'rgba(255,255,255,0.9)',
-                        height: bar.interpolate({ inputRange: [0, 1], outputRange: [4, 18] }),
-                      }}
-                    />
-                  ))}
-                </View>
-              )}
-              <View style={{
-                width: 1,
-                height: 16,
-                backgroundColor: 'rgba(255,255,255,0.5)',
-                marginHorizontal: 2,
-              }} />
-              <Square size={14} color="#fff" fill="#fff" />
-              <Text style={{
-                color: '#fff',
-                fontSize: 14,
-                fontWeight: '700',
-              }}>STOP</Text>
-            </Animated.View>
-          </AnimatedPressable>
-        )}
-
         {/* Paused warning banner */}
         {isPaused && (
           <View style={{
@@ -1291,6 +1210,87 @@ export default function TeleprompterScreen() {
           </View>
         )}
       </View>
+
+      {/* REC pill — direct child of root View, spans full screen */}
+      {isRecording && (
+        <AnimatedPressable
+          onPress={() => {
+            console.log('[Teleprompter] REC pill tapped — stopping recording');
+            handleToggleRecording();
+          }}
+          style={{
+            position: 'absolute',
+            bottom: insets.bottom + CONTROLS_HEIGHT + 16,
+            left: 0,
+            right: 0,
+            alignItems: 'center',
+            zIndex: 200,
+          }}
+        >
+          <Animated.View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            alignSelf: 'center',
+            gap: 10,
+            backgroundColor: isPaused ? '#f59e0b' : '#ef4444',
+            borderRadius: 24,
+            paddingLeft: 14,
+            paddingRight: 18,
+            paddingVertical: 10,
+            shadowColor: isPaused ? '#f59e0b' : '#ef4444',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.6,
+            shadowRadius: 12,
+            elevation: 10,
+            borderWidth: 2,
+            borderColor: 'rgba(255,255,255,0.4)',
+            opacity: isPaused ? pausePulse : 1,
+          }}>
+            <View style={{
+              width: 12,
+              height: 12,
+              borderRadius: 6,
+              backgroundColor: '#fff',
+            }} />
+            <Text style={{
+              color: '#fff',
+              fontSize: 16,
+              fontWeight: '800',
+              letterSpacing: 0.5,
+            }}>
+              {isPaused ? t('recordingPaused') : 'REC '}
+              {!isPaused && recordingDisplay}
+            </Text>
+            {!isPaused && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 20 }}>
+                {[audioBar1, audioBar2, audioBar3, audioBar4, audioBar5].map((bar, i) => (
+                  <Animated.View
+                    key={i}
+                    style={{
+                      width: 3,
+                      borderRadius: 2,
+                      backgroundColor: 'rgba(255,255,255,0.9)',
+                      height: bar.interpolate({ inputRange: [0, 1], outputRange: [4, 18] }),
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+            <View style={{
+              width: 1,
+              height: 16,
+              backgroundColor: 'rgba(255,255,255,0.5)',
+              marginHorizontal: 2,
+            }} />
+            <Square size={14} color="#fff" fill="#fff" />
+            <Text style={{
+              color: '#fff',
+              fontSize: 14,
+              fontWeight: '700',
+            }}>STOP</Text>
+          </Animated.View>
+        </AnimatedPressable>
+      )}
 
     </View>
   );
