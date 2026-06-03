@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "PromptRoll",
-    "slug": "prompt-flow-app-opmgez",
+    "name": "PromptFlow",
+    "slug": "promptflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -65,7 +65,7 @@
         }
       ]
     ],
-    "scheme": "promptroll",
+    "scheme": "promptflow",
     "experiments": {
       "typedRoutes": true
     },
