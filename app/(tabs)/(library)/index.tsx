@@ -35,6 +35,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
+import AdBanner from '@/components/AdBanner';
 import { listScripts, createScript, updateScript, deleteScript, duplicateScript, countTakes } from '@/utils/scriptStore';
 import { Script } from '@/types/script';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
@@ -522,7 +523,7 @@ export default function LibraryScreen() {
           renderItem={renderScript}
           contentContainerStyle={{
             paddingTop: 16,
-            paddingBottom: insets.bottom + 100,
+            paddingBottom: insets.bottom + 160,
             flexGrow: 1,
           }}
           ListEmptyComponent={EmptyState}
@@ -537,10 +538,15 @@ export default function LibraryScreen() {
         />
       )}
 
+      {/* Ad banner above FAB */}
+      <View style={{ paddingBottom: insets.bottom, backgroundColor: C.background, alignItems: 'center' }}>
+        <AdBanner />
+      </View>
+
       {/* FAB */}
       <View style={{
         position: 'absolute',
-        bottom: insets.bottom + 80,
+        bottom: insets.bottom + 140,
         right: 20,
       }}>
         <AnimatedPressable onPress={handleNewScript}>

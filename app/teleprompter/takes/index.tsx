@@ -9,11 +9,13 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter, Stack, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Mic } from 'lucide-react-native';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import { listAllTakes, listScripts } from '@/utils/scriptStore';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import AdBanner from '@/components/AdBanner';
 import type { Take } from '@/utils/scriptStore';
 
 function formatDuration(ms: number): string {
@@ -128,41 +130,47 @@ export default function AllTakesScreen() {
   const keyExtractor = useCallback((item: Take) => item.id, []);
 
   const screenTitle = t('myRecordings');
+  const insets = useSafeAreaInsets();
 
   return (
     <>
       <Stack.Screen options={{ title: screenTitle }} />
-      {loading ? (
-        <View style={[styles.centered, { backgroundColor: C.background }]}>
-          <ActivityIndicator color={C.primary} size="large" />
+      <View style={{ flex: 1, backgroundColor: C.background }}>
+        {loading ? (
+          <View style={[styles.centered, { backgroundColor: C.background }]}>
+            <ActivityIndicator color={C.primary} size="large" />
+          </View>
+        ) : takes.length === 0 ? (
+          <View style={[styles.centered, { backgroundColor: C.background }]}>
+            <Mic size={48} color={C.textTertiary} />
+            <Text style={[styles.emptyTitle, { color: C.text }]}>
+              {t('noTakesYet')}
+            </Text>
+            <Text style={[styles.emptyDesc, { color: C.textTertiary }]}>
+              {t('noTakesYetDesc')}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={takes}
+            keyExtractor={keyExtractor}
+            renderItem={renderItem}
+            style={{ backgroundColor: C.background }}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => load(true)}
+                tintColor={C.primary}
+              />
+            }
+          />
+        )}
+        <View style={{ paddingBottom: insets.bottom, backgroundColor: C.background, alignItems: 'center' }}>
+          <AdBanner />
         </View>
-      ) : takes.length === 0 ? (
-        <View style={[styles.centered, { backgroundColor: C.background }]}>
-          <Mic size={48} color={C.textTertiary} />
-          <Text style={[styles.emptyTitle, { color: C.text }]}>
-            {t('noTakesYet')}
-          </Text>
-          <Text style={[styles.emptyDesc, { color: C.textTertiary }]}>
-            {t('noTakesYetDesc')}
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={takes}
-          keyExtractor={keyExtractor}
-          renderItem={renderItem}
-          style={{ backgroundColor: C.background }}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => load(true)}
-              tintColor={C.primary}
-            />
-          }
-        />
-      )}
+      </View>
     </>
   );
 }
@@ -189,7 +197,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 40,
+    paddingBottom: 100,
     gap: 10,
   },
   row: {
