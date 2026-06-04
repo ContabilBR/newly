@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "PromptRoll",
-    "slug": "promptroll",
+    "name": "PromptFlow",
+    "slug": "promptflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -67,8 +67,16 @@
       [
         "expo-build-properties",
         {
-          "android": { "compileSdkVersion": 35, "targetSdkVersion": 35, "buildToolsVersion": "35.0.0", "kotlinVersion": "2.0.21" },
-          "ios": { "deploymentTarget": "15.1", "useFrameworks": "static" }
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "buildToolsVersion": "35.0.0",
+            "kotlinVersion": "2.0.21"
+          },
+          "ios": {
+            "deploymentTarget": "15.1",
+            "useFrameworks": "static"
+          }
         }
       ],
       [
@@ -81,11 +89,11 @@
       [
         "expo-tracking-transparency",
         {
-          "userTrackingPermission": "Este app usa seus dados para exibir anúncios mais relevantes."
+          "userTrackingPermission": "Este app usa seus dados para exibir an\u00fancios mais relevantes."
         }
       ]
     ],
-    "scheme": "promptroll",
+    "scheme": "promptflow",
     "experiments": {
       "typedRoutes": true
     },
