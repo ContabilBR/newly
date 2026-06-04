@@ -1,6 +1,7 @@
 import 'react-native-reanimated';
 import '../i18n';
 import React, { useEffect } from 'react';
+import mobileAds from 'react-native-google-mobile-ads';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -28,6 +29,18 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
+
+  useEffect(() => {
+    console.log('[AdMob] Initializing Google Mobile Ads SDK');
+    mobileAds()
+      .initialize()
+      .then((adapterStatuses) => {
+        console.log('[AdMob] SDK initialized', adapterStatuses);
+      })
+      .catch((err) => {
+        console.log('[AdMob] SDK initialization error', err);
+      });
+  }, []);
 
   useEffect(() => {
     if (loaded) {
