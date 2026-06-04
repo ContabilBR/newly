@@ -21,6 +21,7 @@ import * as Sharing from 'expo-sharing';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { useToast } from '@/components/Toast';
+import { useInterstitialAd } from '@/hooks/useInterstitialAd';
 import { getTake, deleteTake, updateTake } from '@/utils/scriptStore';
 import { getRecordingPrefs } from '@/utils/prefsStore';
 import type { Take } from '@/utils/scriptStore';
@@ -47,6 +48,7 @@ export default function ReviewTakeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
+  const { maybeShowInterstitial } = useInterstitialAd();
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
 
@@ -93,10 +95,11 @@ export default function ReviewTakeScreen() {
     console.log('[ReviewTake] Save take button pressed, takeId:', takeId);
     if (Platform.OS === 'ios') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     showToast(t('takeSaved'), 'success');
+    maybeShowInterstitial();
     if (router.canGoBack()) {
       router.back();
     }
-  }, [takeId, router, showToast, t]);
+  }, [takeId, router, showToast, t, maybeShowInterstitial]);
 
   const handleSaveToGallery = useCallback(async () => {
     if (!take?.uri) return;
@@ -192,12 +195,13 @@ export default function ReviewTakeScreen() {
   const handleKeepAndRecordAnother = useCallback(() => {
     console.log('[ReviewTake] Keep & record another pressed, takeId:', takeId, 'scriptId:', take?.scriptId ?? paramScriptId);
     const scriptId = take?.scriptId ?? paramScriptId;
+    maybeShowInterstitial();
     if (scriptId) {
       router.replace({ pathname: '/teleprompter/[id]', params: { id: scriptId } });
     } else if (router.canGoBack()) {
       router.back();
     }
-  }, [take, paramScriptId, router, takeId]);
+  }, [take, paramScriptId, router, takeId, maybeShowInterstitial]);
 
   const durationDisplay = take ? formatDuration(take.durationMs) : '--:--';
   const dateDisplay = take ? formatDate(take.createdAt) : '';
