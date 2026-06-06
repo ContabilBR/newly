@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PromptFlow",
-    "slug": "promptflow",
+    "slug": "prompt-flow-app-opmgez",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/images/newly.png",
         "backgroundColor": "#0A0F1C"
       },
-      "package": "com.promptroll.app",
+      "package": "com.placeholder.app",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
