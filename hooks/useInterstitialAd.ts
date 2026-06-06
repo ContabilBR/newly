@@ -4,6 +4,11 @@ import { usePremium } from './usePremium';
 
 const SAVES_BETWEEN_ADS = 3;
 
+// Real interstitial Ad Unit ID (Android). Used only in production builds.
+// `__DEV__` ensures dev builds keep serving Google's test interstitial so we
+// never risk invalid traffic / policy strikes during development.
+const INTERSTITIAL_AD_UNIT_ID = 'ca-app-pub-6430096391858828/2211566686';
+
 // Module-level singleton — the InterstitialAd instance, load state, and save counter
 // must persist across screen mounts/unmounts. If we re-create the ad on every mount,
 // we never get past the first load and the counter resets.
@@ -14,7 +19,9 @@ let saveCount = 0;
 
 function ensureInterstitial() {
   if (interstitial) return interstitial;
-  interstitial = InterstitialAd.createForAdRequest(TestIds.INTERSTITIAL);
+  interstitial = InterstitialAd.createForAdRequest(
+    __DEV__ ? TestIds.INTERSTITIAL : INTERSTITIAL_AD_UNIT_ID,
+  );
   return interstitial;
 }
 
