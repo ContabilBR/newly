@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/images/newly.png",
         "backgroundColor": "#0A0F1C"
       },
-      "package": "com.placeholder.app",
+      "package": "com.promptroll.app",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
