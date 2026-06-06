@@ -101,20 +101,37 @@ export default function EditorScreen() {
 
   // Load existing script
   useEffect(() => {
+    let active = true;
+
     if (id) {
       console.log('[Editor] Loading script:', id);
-      loadScript(id);
+      setLoading(true);
+      loadScript(id, () => active);
     } else {
+      // Explicit reset for "new script" — the editor instance is reused by Expo Router,
+      // so without this the previous script's state would remain.
+      console.log('[Editor] No id param — resetting editor to empty state');
+      setTitle('');
+      setContent('');
+      setLanguage(undefined);
+      setSettings({});
+      setScriptId(undefined);
       setLoading(false);
     }
+
+    return () => { active = false; };
   }, [id]);
 
-  const loadScript = async (scriptId: string) => {
+  const loadScript = async (scriptIdToLoad: string, isActive?: () => boolean) => {
     try {
-      console.log('[Editor] Loading script from local storage:', scriptId);
-      const script = await getScript(scriptId);
+      console.log('[Editor] Loading script from local storage:', scriptIdToLoad);
+      const script = await getScript(scriptIdToLoad);
+      if (isActive && !isActive()) {
+        console.log('[Editor] loadScript result discarded — effect torn down for', scriptIdToLoad);
+        return;
+      }
       if (!script) {
-        console.warn('[Editor] Script not found:', scriptId);
+        console.warn('[Editor] Script not found:', scriptIdToLoad);
         showToast(t('saveError'), 'error');
         router.back();
         return;
@@ -124,11 +141,15 @@ export default function EditorScreen() {
       setContent(script.content);
       setLanguage(script.language);
       setSettings(script.settings || {});
+      setScriptId(script.id);
     } catch (err: any) {
+      if (isActive && !isActive()) return;
       console.error('[Editor] Failed to load script:', err);
       showToast(t('saveError'), 'error');
     } finally {
-      setLoading(false);
+      if (!isActive || isActive()) {
+        setLoading(false);
+      }
     }
   };
 
