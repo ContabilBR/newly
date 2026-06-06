@@ -92,7 +92,7 @@ export default function HomeScreen() {
     <View style={{ flex: 1, backgroundColor: C.background }}>
       <ScrollView
         style={[styles.scroll, { backgroundColor: C.background }]}
-        contentContainerStyle={[styles.content, { paddingBottom: FLOATING_TAB_BAR_HEIGHT + 24 + 60 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: 24 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
@@ -178,12 +178,9 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      {/* Ad banner above tab bar — same pattern as Library */}
+      {/* Ad banner — in flow, ABOVE the FloatingTabBar. Reserves its own space. */}
       <View style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: FLOATING_TAB_BAR_HEIGHT + insets.bottom,
+        paddingBottom: FLOATING_TAB_BAR_HEIGHT + insets.bottom,
         backgroundColor: C.background,
         alignItems: 'center',
       }}>
