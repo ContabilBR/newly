@@ -12,9 +12,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Globe, ChevronRight, Plus, BookOpen, Video } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIGHT_COLORS, DARK_COLORS } from '@/constants/Colors';
 import { listScripts } from '@/utils/scriptStore';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import AdBanner from '@/components/AdBanner';
 import type { Script } from '@/types/script';
 
 const FLOATING_TAB_BAR_HEIGHT = 80;
@@ -32,6 +34,7 @@ export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const C = colorScheme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [recentScripts, setRecentScripts] = useState<Script[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,93 +89,107 @@ export default function HomeScreen() {
   const appLanguageLabel = t('appLanguage');
 
   return (
-    <ScrollView
-      style={[styles.scroll, { backgroundColor: C.background }]}
-      contentContainerStyle={[styles.content, { paddingBottom: FLOATING_TAB_BAR_HEIGHT + 24 }]}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: C.text }]}>{greeting}</Text>
-        <Text style={[styles.tagline, { color: C.textSecondary }]}>{tagline}</Text>
-      </View>
-
-      {/* Language row */}
-      <AnimatedPressable
-        style={[styles.langRow, { backgroundColor: C.surface, borderColor: C.border }]}
-        onPress={handleLanguageRowPress}
+    <View style={{ flex: 1, backgroundColor: C.background }}>
+      <ScrollView
+        style={[styles.scroll, { backgroundColor: C.background }]}
+        contentContainerStyle={[styles.content, { paddingBottom: FLOATING_TAB_BAR_HEIGHT + 24 + 60 }]}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.langIconWrap, { backgroundColor: C.primaryMuted }]}>
-          <Globe size={20} color={C.primary} />
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={[styles.greeting, { color: C.text }]}>{greeting}</Text>
+          <Text style={[styles.tagline, { color: C.textSecondary }]}>{tagline}</Text>
         </View>
-        <Text style={[styles.langLabel, { color: C.text }]}>{appLanguageLabel}</Text>
-        <Text style={[styles.langValue, { color: C.textSecondary }]}>{langLabel}</Text>
-        <ChevronRight size={16} color={C.textTertiary} />
-      </AnimatedPressable>
 
-      {/* My Recordings CTA */}
-      <AnimatedPressable style={styles.recordingsBtn} onPress={handleMyRecordingsPress}>
-        <LinearGradient
-          colors={['#d946ef', '#ec4899']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.recordingsBtnGradient}
+        {/* Language row */}
+        <AnimatedPressable
+          style={[styles.langRow, { backgroundColor: C.surface, borderColor: C.border }]}
+          onPress={handleLanguageRowPress}
         >
-          <Video size={20} color="#fff" />
-          <Text style={styles.recordingsBtnText}>{myRecordingsLabel}</Text>
-        </LinearGradient>
-      </AnimatedPressable>
-
-      {/* Recent scripts */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: C.text }]}>{t('myScripts')}</Text>
-        {loading ? (
-          <ActivityIndicator color={C.primary} style={styles.loader} />
-        ) : recentScripts.length === 0 ? (
-          <View style={[styles.emptyBox, { backgroundColor: C.surface, borderColor: C.border }]}>
-            <Text style={[styles.emptyText, { color: C.textTertiary }]}>{t('noScriptsDesc')}</Text>
+          <View style={[styles.langIconWrap, { backgroundColor: C.primaryMuted }]}>
+            <Globe size={20} color={C.primary} />
           </View>
-        ) : (
-          recentScripts.map((script) => {
-            const updatedLabel = script.updated_at ? new Date(script.updated_at).toLocaleDateString() : '';
-            return (
-              <TouchableOpacity
-                key={script.id}
-                style={[styles.scriptRow, { backgroundColor: C.surface, borderColor: C.border }]}
-                onPress={() => handleOpenScript(script.id)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.scriptInfo}>
-                  <Text style={[styles.scriptTitle, { color: C.text }]} numberOfLines={1}>{script.title}</Text>
-                  <Text style={[styles.scriptDate, { color: C.textTertiary }]}>{updatedLabel}</Text>
-                </View>
-                <ChevronRight size={16} color={C.textTertiary} />
-              </TouchableOpacity>
-            );
-          })
-        )}
-      </View>
+          <Text style={[styles.langLabel, { color: C.text }]}>{appLanguageLabel}</Text>
+          <Text style={[styles.langValue, { color: C.textSecondary }]}>{langLabel}</Text>
+          <ChevronRight size={16} color={C.textTertiary} />
+        </AnimatedPressable>
 
-      {/* CTAs */}
-      <View style={styles.ctaRow}>
-        <TouchableOpacity
-          style={[styles.ctaPrimary, { backgroundColor: C.primary }]}
-          onPress={handleCreateScript}
-          activeOpacity={0.8}
-        >
-          <Plus size={18} color="#fff" />
-          <Text style={styles.ctaPrimaryText}>{t('newScript')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.ctaSecondary, { backgroundColor: C.surface, borderColor: C.border }]}
-          onPress={handleOpenLibrary}
-          activeOpacity={0.8}
-        >
-          <BookOpen size={18} color={C.primary} />
-          <Text style={[styles.ctaSecondaryText, { color: C.primary }]}>{t('myScripts')}</Text>
-        </TouchableOpacity>
+        {/* My Recordings CTA */}
+        <AnimatedPressable style={styles.recordingsBtn} onPress={handleMyRecordingsPress}>
+          <LinearGradient
+            colors={['#d946ef', '#ec4899']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.recordingsBtnGradient}
+          >
+            <Video size={20} color="#fff" />
+            <Text style={styles.recordingsBtnText}>{myRecordingsLabel}</Text>
+          </LinearGradient>
+        </AnimatedPressable>
+
+        {/* Recent scripts */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: C.text }]}>{t('myScripts')}</Text>
+          {loading ? (
+            <ActivityIndicator color={C.primary} style={styles.loader} />
+          ) : recentScripts.length === 0 ? (
+            <View style={[styles.emptyBox, { backgroundColor: C.surface, borderColor: C.border }]}>
+              <Text style={[styles.emptyText, { color: C.textTertiary }]}>{t('noScriptsDesc')}</Text>
+            </View>
+          ) : (
+            recentScripts.map((script) => {
+              const updatedLabel = script.updated_at ? new Date(script.updated_at).toLocaleDateString() : '';
+              return (
+                <TouchableOpacity
+                  key={script.id}
+                  style={[styles.scriptRow, { backgroundColor: C.surface, borderColor: C.border }]}
+                  onPress={() => handleOpenScript(script.id)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.scriptInfo}>
+                    <Text style={[styles.scriptTitle, { color: C.text }]} numberOfLines={1}>{script.title}</Text>
+                    <Text style={[styles.scriptDate, { color: C.textTertiary }]}>{updatedLabel}</Text>
+                  </View>
+                  <ChevronRight size={16} color={C.textTertiary} />
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </View>
+
+        {/* CTAs */}
+        <View style={styles.ctaRow}>
+          <TouchableOpacity
+            style={[styles.ctaPrimary, { backgroundColor: C.primary }]}
+            onPress={handleCreateScript}
+            activeOpacity={0.8}
+          >
+            <Plus size={18} color="#fff" />
+            <Text style={styles.ctaPrimaryText}>{t('newScript')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.ctaSecondary, { backgroundColor: C.surface, borderColor: C.border }]}
+            onPress={handleOpenLibrary}
+            activeOpacity={0.8}
+          >
+            <BookOpen size={18} color={C.primary} />
+            <Text style={[styles.ctaSecondaryText, { color: C.primary }]}>{t('myScripts')}</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      {/* Ad banner above tab bar — same pattern as Library */}
+      <View style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: FLOATING_TAB_BAR_HEIGHT + insets.bottom,
+        backgroundColor: C.background,
+        alignItems: 'center',
+      }}>
+        <AdBanner />
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
