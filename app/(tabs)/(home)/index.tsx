@@ -178,9 +178,11 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      {/* Ad banner — in flow, ABOVE the FloatingTabBar. Reserves its own space. */}
+      {/* Ad banner — in flow, ABOVE the FloatingTabBar. The marginBottom reserves
+          space for the floating tab bar without padding the banner's own background. */}
       <View style={{
-        paddingBottom: FLOATING_TAB_BAR_HEIGHT + insets.bottom,
+        paddingBottom: 0,
+        marginBottom: FLOATING_TAB_BAR_HEIGHT + insets.bottom,
         backgroundColor: C.background,
         alignItems: 'center',
       }}>
