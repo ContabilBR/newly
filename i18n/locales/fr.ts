@@ -48,11 +48,6 @@ export default {
   pasteEmpty: 'Le presse-papiers est vide',
   language: 'Langue',
 
-  // Editor exit confirmation
-  exitConfirmTitle: 'Quitter sans enregistrer ?',
-  exitConfirmDesc: "Vous allez quitter l'éditeur sans démarrer l'enregistrement. Continuer ?",
-  exit: 'Quitter',
-
   // Téléprompteur
   play: 'Lecture',
   pause: 'Pause',

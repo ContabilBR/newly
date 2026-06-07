@@ -48,11 +48,6 @@ export default {
   pasteEmpty: '剪贴板为空',
   language: '语言',
 
-  // Editor exit confirmation
-  exitConfirmTitle: '不录制就退出？',
-  exitConfirmDesc: '您将退出编辑器但不开始录制。是否继续？',
-  exit: '退出',
-
   // 提词器
   play: '播放',
   pause: '暂停',

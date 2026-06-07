@@ -48,11 +48,6 @@ export default {
   pasteEmpty: 'Clipboard is empty',
   language: 'Language',
 
-  // Editor exit confirmation
-  exitConfirmTitle: 'Exit without recording?',
-  exitConfirmDesc: "You'll leave the editor without starting the recording. Continue?",
-  exit: 'Exit',
-
   // Teleprompter
   play: 'Play',
   pause: 'Pause',

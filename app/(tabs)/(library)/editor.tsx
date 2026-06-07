@@ -84,7 +84,6 @@ export default function EditorScreen() {
   const [loading, setLoading] = useState(!!id);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showLangPicker, setShowLangPicker] = useState(false);
-  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showExportSheet, setShowExportSheet] = useState(false);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -395,8 +394,10 @@ export default function EditorScreen() {
         }}
       >
         <AnimatedPressable onPress={() => {
-          console.log('[Editor] Exit button pressed — opening confirm modal');
-          setShowExitConfirm(true);
+          console.log('[Editor] Exit button pressed — saving and leaving');
+          if (saveTimer.current) clearTimeout(saveTimer.current);
+          saveScript();
+          router.back();
         }}>
           <View style={{
             width: 40,
@@ -649,66 +650,6 @@ export default function EditorScreen() {
                   borderColor: C.border,
                 }}>
                   <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
-                </View>
-              </AnimatedPressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Exit Confirm Modal */}
-      <Modal
-        visible={showExitConfirm}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowExitConfirm(false)}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
-          <View style={{
-            backgroundColor: C.surface,
-            borderRadius: 20,
-            padding: 24,
-            borderWidth: 1,
-            borderColor: C.border,
-          }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginBottom: 8 }}>
-              {t('exitConfirmTitle')}
-            </Text>
-            <Text style={{ fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 }}>
-              {t('exitConfirmDesc')}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <AnimatedPressable onPress={() => setShowExitConfirm(false)} style={{ flex: 1 }}>
-                <View style={{
-                  height: 48,
-                  borderRadius: 12,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: C.surfaceSecondary,
-                  borderWidth: 1,
-                  borderColor: C.border,
-                }}>
-                  <Text style={{ color: C.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
-                </View>
-              </AnimatedPressable>
-              <AnimatedPressable
-                onPress={() => {
-                  console.log('[Editor] Exit confirmed — leaving editor');
-                  setShowExitConfirm(false);
-                  if (saveTimer.current) clearTimeout(saveTimer.current);
-                  saveScript();
-                  router.back();
-                }}
-                style={{ flex: 1 }}
-              >
-                <View style={{
-                  height: 48,
-                  borderRadius: 12,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: C.danger,
-                }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('exit')}</Text>
                 </View>
               </AnimatedPressable>
             </View>

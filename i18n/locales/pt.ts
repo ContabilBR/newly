@@ -48,11 +48,6 @@ export default {
   pasteEmpty: 'Área de transferência vazia',
   language: 'Idioma',
 
-  // Editor exit confirmation
-  exitConfirmTitle: 'Sair sem gravar?',
-  exitConfirmDesc: 'Você vai sair do editor sem iniciar a gravação. Deseja continuar?',
-  exit: 'Sair',
-
   // Teleprompter
   play: 'Reproduzir',
   pause: 'Pausar',
