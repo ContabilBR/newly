@@ -672,9 +672,6 @@ export default function TeleprompterScreen() {
     console.log('[Teleprompter] Play button pressed — current isPlaying:', isPlaying);
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    // Start recording IMMEDIATELY — fire-and-forget
-    startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
-
     const countdownSecs = recPrefs.countdownSeconds;
 
     if (timerSeconds === 0 && currentScrollY.current === 0 && countdownSecs > 0) {
@@ -688,6 +685,7 @@ export default function TeleprompterScreen() {
         if (count <= 0) {
           clearInterval(countInterval);
           setCountdown(null);
+          startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
           if (Platform.OS !== 'web' && recPrefs.countdownSoundEnabled) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
           } else if (Platform.OS !== 'web') {
@@ -709,6 +707,7 @@ export default function TeleprompterScreen() {
       }, 1000);
     } else {
       // No countdown (either 0 or already started)
+      startRecording().catch((e) => console.warn('[Teleprompter] auto-record failed:', e));
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       }
