@@ -182,7 +182,7 @@ export default function HomeScreen() {
           space for the floating tab bar without padding the banner's own background. */}
       <View style={{
         paddingBottom: 0,
-        marginBottom: FLOATING_TAB_BAR_HEIGHT + insets.bottom,
+        marginBottom: FLOATING_TAB_BAR_HEIGHT,
         backgroundColor: C.background,
         alignItems: 'center',
       }}>
