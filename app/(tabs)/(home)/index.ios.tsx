@@ -53,7 +53,7 @@ export default function HomeScreen() {
 
   const handleCreateScript = useCallback(() => {
     console.log('[HomeScreen] Create script pressed -> editor');
-    router.push('/(tabs)/(library)/editor');
+    router.push({ pathname: '/(tabs)/(library)/editor', params: { id: '' } });
   }, [router]);
 
   const handleOpenLibrary = useCallback(() => {

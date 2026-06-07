@@ -11,7 +11,7 @@ import {
   useColorScheme,
   Modal,
 } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
@@ -121,6 +121,23 @@ export default function EditorScreen() {
 
     return () => { active = false; };
   }, [id]);
+
+  // Guard against Expo Router param merge: when the user taps "Novo Script" while
+  // /editor is already in the stack with a previous id, params are merged and the
+  // useEffect([id]) above does not refire. This focus-effect catches that case.
+  useFocusEffect(
+    useCallback(() => {
+      if (!id) {
+        console.log('[Editor] useFocusEffect — no id, resetting to empty state');
+        setTitle('');
+        setContent('');
+        setLanguage(undefined);
+        setSettings({});
+        setScriptId(undefined);
+        setLoading(false);
+      }
+    }, [id])
+  );
 
   const loadScript = async (scriptIdToLoad: string, isActive?: () => boolean) => {
     try {

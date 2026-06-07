@@ -181,7 +181,7 @@ export default function LibraryScreen() {
   const handleNewScript = () => {
     console.log('[Library] New script button pressed');
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push('/(tabs)/(library)/editor');
+    router.push({ pathname: '/(tabs)/(library)/editor', params: { id: '' } });
   };
 
   const handleScriptPress = (script: Script) => {
